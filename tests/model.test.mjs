@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {W,H,DEFAULTS,createWorld,step,breach,bank,distances,metrics} from '../dist/model.mjs';
+const settings={...DEFAULTS,erosion:false};
+function fixture(){let w=createWorld();w.tiles=w.tiles.map(t=>({...t,type:'water',salt:'brackish',baseSalt:'brackish',occupied:[true,false,false]}));w.breaches=[15*W+10];w.tiles[w.breaches[0]].breach=true;return w}
+test('sediment becomes mud in year 3 and marsh in year 6; channels remain open',()=>{let w=fixture(),i=15*W+11;for(let y=1;y<=6;y++){w=step(w,settings);assert.equal(w.tiles[i].type,y<3?'water':y<6?'mud':'marsh');assert.equal(w.tiles[w.breaches[0]].type,'water')}});
+test('levees block freshwater and sediment reach',()=>{let w=fixture();for(let y=0;y<H;y++)w.tiles[y*W+12].type='levee';let d=distances(w);assert.equal(d[15*W+13],Infinity);assert.equal(step(w,settings).tiles[15*W+13].salt,'brackish')});
+test('oysters disappear after 2 consecutive unsuitable years',()=>{let w=fixture(),i=15*W+11;w=step(w,settings);assert.equal(w.tiles[i].occupied[0],true);w=step(w,settings);assert.equal(w.tiles[i].occupied[0],false)});
+test('salt kills marsh at 5 years and resets after freshening',()=>{let w=fixture(),i=15*W+35;w.tiles[i].type='marsh';w.tiles[i].salt=w.tiles[i].baseSalt='salty';for(let y=1;y<=5;y++){w=step(w,settings);assert.equal(w.tiles[i].type,y<5?'marsh':'water')}w=fixture();i=15*W+11;w.tiles[i].type='marsh';w.tiles[i].saltAge=4;w.tiles[i].baseSalt='salty';w=step(w,settings);assert.equal(w.tiles[i].saltAge,0);assert.equal(w.tiles[i].type,'marsh')});
+test('erosion reads the previous grid and can be disabled',()=>{let w=fixture(),i=15*W+35;w.tiles[i].type='marsh';assert.equal(step(w,DEFAULTS).tiles[i].type,'water');assert.equal(step(w,settings).tiles[i].type,'marsh')});
+test('at most three breaches; deterministic 30-year baseline; restoration creates a tradeoff',()=>{let a=createWorld(),b=createWorld();for(let y of [8,15,23])assert.ok(breach(a,y*W+bank(y)));assert.equal(breach(a,10*W+bank(10)),false);for(let y=0;y<30;y++){a=step(a);b=step(b)}assert.equal(a.year,30);assert.ok(metrics(a).marsh>metrics(b).marsh);assert.ok(metrics(a).oyster<metrics(b).oyster);let c=createWorld();for(let y=0;y<30;y++)c=step(c);assert.deepEqual(metrics(b),metrics(c));console.log('30-year player / baseline',metrics(a),metrics(b))});

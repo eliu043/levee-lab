@@ -1,0 +1,48 @@
+name: Publish game to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+      - name: Locate the static game
+        id: game
+        shell: bash
+        run: |
+          if [ -f dist/index.html ]; then
+            echo 'path=dist' >> "$GITHUB_OUTPUT"
+          elif [ -f levee-lab/dist/index.html ]; then
+            echo 'path=levee-lab/dist' >> "$GITHUB_OUTPUT"
+          elif [ -f index.html ]; then
+            echo 'path=.' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Missing index.html. Commit the complete dist folder, not just the project notes.' >&2
+            exit 1
+          fi
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload the game with index.html at the artifact root
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ steps.game.outputs.path }}
+      - name: Publish Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

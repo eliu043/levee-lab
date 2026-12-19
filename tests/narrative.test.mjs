@@ -29,7 +29,7 @@ test('each season opens with a card in plain sentences that counts down to the h
   assert.match(c.title,/^(Summer|Autumn|Winter) · Year 1$/);
   const left=REVIEW_SEASON-s;
   assert.match(c.lines.at(-1),left===1?/^The parish will hear your work at the end of this season\.$/:new RegExp(`^The parish will hear your work in ${left} seasons\.$`));
-  assert.match(c.lines[3],/^The families outside the line .*their trust stands at \d+ of 10\./);
+  assert.match(c.lines[3],/^Your support in the parish stands at \d+ of 30\./);
   assert.match(c.lines[4],/^Counted 30 years ahead, your charter stands at \d+ of 10\.$/);
   for(const l of c.lines)assert.doesNotMatch(l,/undefined|NaN/);
  }
@@ -51,7 +51,7 @@ test('after the winter water, a family speaks, and it is one the season actually
 
 test('the Ecologist is told, from the model, that the marsh they plant reaches no one’s water',()=>{
  const w=world('ecologist');storyStart(w);
- assert.match(prologue(w).lines.join(' '),/measure you by the water at their own doors/);
+ assert.match(prologue(w).lines.join(' '),/measure you by it, and the families outside the line by the water at their own doors/);
  assert.equal(ecologistReach(w),'Nothing in your charter changes how high the water rises at the families’ homes this year.');
  // Restore every site on the preserve (most lay mud that becomes marsh later): the surge still reaches every home by another path.
  const sites=w.tiles.flatMap((t,i)=>tileActions(w,i).some(a=>a.id==='restore')?[i]:[]);

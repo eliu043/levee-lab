@@ -131,3 +131,11 @@ If a change to the model ever lets planted marsh lower someone's water, the line
 ## Event scenes (built)
 
 Half-Earth puts a dithered photograph on every event. Our version is drawn, not photographed: small pixel scenes in our palette, and every figure in them is a number from the model (`dist/event-art.mjs`). The queue outside the parish hall is the trust meter. The for-sale signs on the ridge road are the families selling. Spring's charter screen shows the marsh edge with one nutria per occupied tile, and the prologue shows Ida at night: lit houses behind the levee, water in the houses outside it, one house per five households in the winter test.
+
+## Public support (built, replaces trust)
+
+Trust measured only one constituency. Public support measures three, one per landscape index: the families outside the line (flood risk), the fishing families (the marsh) and the parish tax base (property value). See `DESIGN.md`, pass 8, for the weights.
+
+**Revised decision (2026-12-19):** every role should be winnable but difficult, as the real situation is. The Ecologist now has a route: hold the fishing families through restoration and clearing, while the families outside the line still lose confidence, because the winter water reaches the ridge along Bayou Barataria, a navigation channel the Ecologist cannot plant. Marsh placed in that channel beside the homes would lower the water at all 12 of them. The next step is to measure bank restoration along the bayou edge as a slow, expensive, salt-limited action.
+
+Known trade-off to surface later: restoring open water removes shrimp nursery tiles (77 to 61 when every site is restored), so the fishing families' interest and the Ecologist's charter do not fully align.

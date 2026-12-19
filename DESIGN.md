@@ -158,13 +158,20 @@ With the line closed, every home in the winter water sits outside the federal le
 - Fill approved over your head (the data center under outside approval) is named on the card but not counted.
 - Doing nothing ends the year at trust 1–2 on all three test seeds, for every role: you keep the seat, barely.
 - At 0 the parish replaces you: the clock stops, the map is archived, and the next run from it starts at trust 2.
-- The Ecologist cannot raise trust, by design: planted marsh lowers no home's water here, and the game tells them so from the model (see `NARRATIVE.md`, "Decided: some roles cannot win here").
+- (Superseded by pass 8.) The Ecologist could not raise trust: planted marsh lowers no home's water here. With public support, they can hold the fishing families instead, though the families outside the line still fall.
 
 **Built (pass 7c): dithered event scenes.** Each season card, and the removal screen, opens with a 192×72 pixel scene (`dist/event-art.mjs`). The scenes use the game's palette, with 4×4 Bayer ordered dithering for skies, water and half-tones. Each one is drawn from the model, not decoration:
 - **Summer, the developed edge:** the houses, and the data center's footprint in dashed red.
 - **Autumn, the ridge road:** a grassed levee with the plan's navy crest. Dry houses behind it; outside it, houses standing in water that is higher when more marsh has drowned, with a for-sale sign on each house whose family is selling.
 - **Winter, the parish hall:** the people queuing at the door are the trust count.
 - **The removal screen:** the same hall, with nobody at the door.
+
+**Built (pass 8): public support, from three groups.** Trust has been replaced by public support (`dist/support.mjs`). Your appointment rests on three groups, and each one reads one of the landscape indices, so the indices now have consequences:
+- **The families outside the line** read flood risk. These are the old trust rules: floods, sales to outside buyers and your own fill cost support; repairs, raised houses and buyouts earn it back.
+- **The fishing families** read the marsh. Drowned marsh costs support (1 for every 10 tiles a season, at most 2). Marsh you restored that now stands earns it (1 for every 2 tiles, at most 2), and clearing nutria or hyacinth earns 1.
+- **The parish tax base** reads property value: 1 for every 8 points the index moves in a season, at most 2 either way. It welcomes the data center, even one approved over the Ecologist.
+
+Each group holds 0–10 and begins at 6. The parish appoints someone else when the three together fall to 6 of 30. Measured over three seeds: a year of doing nothing ends at 8–12 for every role. An Ecologist who restores and clears holds the fishing families at 6–8 while the families outside the line fall to 1–2, for a total of 15–17. A Planner who repairs and buys out holds the families at 7 and ends at 13–14. Each role pleases one group and costs another, which is the critique built into the structure.
 
 ## Design rules
 

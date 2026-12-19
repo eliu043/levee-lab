@@ -3,7 +3,7 @@
 // their words are invented. This module only reads the world (it records one baseline, story).
 import {stats,floodOutlook,householdsIn,WINTER_LEVEL,SEASONS,REVIEW_SEASON,PROJECTION_YEARS,roleDefinition,roleProgress,landscapeIndices,absSeason,depthText,marshHelped} from './island-model.mjs';
 import {plural,sinceLabel,ordinal} from './families.mjs';
-import {trustSentence,ensureTrust} from './trust.mjs';
+import {supportSentence,supportTotal} from './support.mjs';
 
 const plain=(n,one,many=`${one}s`)=>`${n} ${n===1?one:many}`;
 
@@ -20,7 +20,7 @@ export function storyStart(w){
 }
 
 const ROLE_LINE={
- ecologist:'You are the parish’s restoration ecologist, appointed for one year. Your work is the marsh, although the families outside the line will measure you by the water at their own doors.',
+ ecologist:'You are the parish’s restoration ecologist, appointed for one year. Your work is the marsh. The fishing families will measure you by it, and the families outside the line by the water at their own doors.',
  planner:'You are the parish’s resiliency planner, appointed for one year to decide where the water may go and who it may reach.',
  developer:'You build homes in the parish. You have one year to show that new houses can still stand on this ground.'
 };
@@ -39,7 +39,7 @@ export function prologue(w){
    outside,
    `Between those homes and the Gulf, ${plain(start.marsh,'tile')} of marsh slow the incoming water. The marsh is drowning a few tiles each season, because the levees that protect the city also keep the river’s sediment from reaching it.`,
    ROLE_LINE[w.role]??'You have one year here.',
-   'Your appointment rests on the families who live outside the line. If they no longer stand behind your work, the parish will appoint someone else.',
+   'Your appointment rests on three groups: the families outside the line, the fishing families who work the marsh, and the parish tax base. If they no longer stand behind your work, the parish will appoint someone else.',
    `In spring you will present your work to the parish, which will judge it on the map as it will look ${PROJECTION_YEARS} years from now.`
   ],
   note:w.generation>1
@@ -99,7 +99,7 @@ export function seasonCard(w){
   `${now.households?`${plain(now.households,'household')} would stand`:'No household would stand'} in the winter water today${now.households<start.households?`, down from ${start.households}`:now.households>start.households?`, up from ${start.households}`:''}.`,
   [gone?`${plain(gone,'family','families')} ${gone===1?'has':'have'} sold or moved away`:flooded?`${plain(flooded,'family','families')} ${flooded===1?'has':'have'} flooded`:'No family has flooded or left yet',
    selling?`${selling} ${selling===1?'house is':'houses are'} now for sale`:gone||!flooded?'':'none has left yet'].filter(Boolean).join(', and ')+'.',
-  trustSentence(w),
+  supportSentence(w),
   ...(w.role==='ecologist'?[ecologistReach(w)]:[]),
   `Counted ${PROJECTION_YEARS} years ahead, your charter stands at ${progress} of ${role.target}.`,
   left===1?'The parish will hear your work at the end of this season.':`The parish will hear your work in ${left} seasons.`
@@ -111,6 +111,6 @@ export function seasonCard(w){
   lines,
   voice:familyVoice(w),
   // The scene for event-art.mjs: the houses, the for-sale signs, the water, and who still comes to the hall.
-  art:{type:w.forecast?.type,state:{homes:now.homes,selling,level:Math.min(1,.4+Math.max(0,lost)/80),people:ensureTrust(w).value}}
+  art:{type:w.forecast?.type,state:{homes:now.homes,selling,level:Math.min(1,.4+Math.max(0,lost)/80),people:Math.round(supportTotal(w)/3)}}
  };
 }

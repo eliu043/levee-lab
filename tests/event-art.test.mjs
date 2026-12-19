@@ -8,7 +8,7 @@ const preserve=JSON.parse(fs.readFileSync(new URL('../dist/data/playable-places.
 const CREAM=PALETTE.indexOf('#f3efe2'),YELLOW=PALETTE.indexOf('#ffcf3f');
 const count=(c,v,x0=0,x1=ART_W,y0=0,y1=ART_H)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c.px[y*ART_W+x]===v)n++;return n};
 
-test('the parish hall queue is the trust count, and nobody comes once you are replaced',()=>{
+test('the parish hall queue follows public support, and nobody comes once you are replaced',()=>{
  for(const people of [0,1,4,10]){const c=paintScene('review',{people});assert.equal(count(c,CREAM,136,ART_W,51,53),people*4,`${people} heads of 2×2`)}
  assert.equal(count(paintScene('removed',{people:7}),CREAM,136,ART_W,51,53),0);
 });

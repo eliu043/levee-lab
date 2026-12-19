@@ -1,6 +1,6 @@
 import {propagateFlood,propagateSurge} from './marsh-resilience.mjs';
-import {settleTrust,ensureTrust,TRUST_START} from './trust.mjs';
-export {ensureTrust};
+import {settleSupport,ensureSupport,inheritSupport} from './support.mjs';
+export {ensureSupport};
 import {effortCapacity,effortRecoveryMs} from './effort-budget.mjs';
 import {recordGrantWork,settleFunding} from './economy.mjs';
 import {createFamilies,plural,sinceLabel,ordinal} from './families.mjs';
@@ -144,7 +144,7 @@ function floodFrom(w,fields,level,{marshProtection=true}={}){
  const sources=w.tiles.flatMap((t,i)=>t.type==='water'&&(Number.isFinite(fields.fresh[i])||Number.isFinite(fields.sea[i]))?[i]:[]);
  return propagateFlood(w.tiles,sources,level,{width:WIDTH,marshProtection});
 }
-function winterFlood(w){
+export function winterFlood(w){
  const {flooded,heads}=floodFrom(w,waterFields(w),WINTER_LEVEL);
  return {flooded,heads,exposed:w.tiles.flatMap((t,i)=>t.type==='developed'&&flooded[i]?[i]:[])};
 }
@@ -360,7 +360,7 @@ function applyDataCenter(w,choice,external=false){
   const tile=w.tiles[i];
   // A standard pad is fill on former wetland; raised pads clear the winter surge.
   if(!tile.fill&&tile.elevation<HIGH_GROUND)tile.fillBy='the data center pad';
-  // Approved over the player's head: trust.mjs does not blame the player for this fill.
+  // Approved outside the player's authority: support.mjs does not blame the player for this fill.
   if(external)tile.fillOutside=true;
   Object.assign(tile,{type:'developed',dataCenter:true,fill:tile.fill||tile.elevation<HIGH_GROUND,elevation:Math.max(raised?RAISED_FLOOR:DATA_CENTER_PAD,tile.elevation)});
  }
@@ -427,7 +427,7 @@ export function floodRisk(w){return floodOutlook(w).risk}
 // Established homes where marsh the player restored lowers the winter water by at least DEEPER_NOTICE,
 // or keeps it out, compared with the same map with that marsh left as bare mud. On the preserve this is
 // empty: the surge reaches each home by its least-resisted path, and no restore site lies on all of them.
-// The story layer reports it either way (narrative.mjs); trust does not depend on it.
+// The story layer reports it either way (narrative.mjs); support does not depend on it.
 export function marshHelped(w){
  const planted=w.tiles.flatMap((t,i)=>t.type==='marsh'&&t.restoredByPlayer?[i]:[]);
  if(!planted.length)return {planted:0,homes:[]};
@@ -472,7 +472,7 @@ function applyTile(w,tool,i,raised=false){
   if(raised&&t.type!=='developed'&&t.elevation<HIGH_GROUND){t.fill=true;t.fillBy='new homes'}
   // Repairing a home whose family is selling persuades them to stay.
   if(t.family?.status==='selling'){t.family.status='home';t.family.history.push({season:absSeason(w),what:'stayed'})}
-  // A family at home whose house is repaired or raised remembers it (trust.mjs counts it).
+  // A family at home whose house is repaired or raised remembers it (support.mjs counts it).
   else if(t.family?.status==='home'&&t.type==='developed'&&(t.damaged||raised||w.scenario))t.family.history.push({season:absSeason(w),what:t.damaged?'repaired':'raised'});
   if(raised||(w.scenario&&t.type==='developed'&&!t.dataCenter))onPiers(t,RAISED_FLOOR);
   t.type='developed';t.damaged=false;
@@ -502,6 +502,7 @@ function commitAction(w,{actual,targets,cost,effort,raised,title,grantTool=actua
  if(w.funds<cost)return {ok:false,message:`You need ${cost} funds.`};
  w.funds-=cost;w.effort-=effort;
  for(const i of targets)applyTile(w,actual,i,raised);
+ if(actual==='clear')w.seasonCleared=(w.seasonCleared??0)+targets.length;
  recordGrantWork(w,grantTool,targets);
  if(cooldown)w.abilityReady=w.season+3;
  refreshWater(w,w.waterLevel??0);
@@ -641,6 +642,9 @@ export function previewChange(w,change){
 
 export function advanceSeason(w,{continuous=false}={}){
  const event=w.forecast;
+ // What the season starts from, for public support (support.mjs): the marsh and the property index.
+ const plantedNow=()=>w.tiles.filter(t=>t.type==='marsh'&&t.restoredByPlayer).length;
+ const opening=w.scenario?{marsh:w.tiles.filter(t=>t.type==='marsh').length,planted:w.plantedAtSeasonStart??plantedNow(),property:w.propertyAtSeasonStart??landscapeIndices(w).propertyValue}:null;
  const outsideProject=w.role==='ecologist'&&proposalOpen(w)
   ?applyDataCenter(w,{id:'standard',effort:0},true):null;
  const housingBuilt=buildScheduledHousing(w).length;
@@ -710,8 +714,12 @@ export function advanceSeason(w,{continuous=false}={}){
  w.log.unshift({season:w.season,text:w.lastEvent});w.log=w.log.slice(0,12);w.forecast=rollEvent(w);
  delete w.housingPressure;ensureHousingPressure(w);
  w.familyNews=familyNews;if(familyNews.length)w.log.unshift(...familyNews.map(n=>({season:w.season,text:n.text})).slice(0,4));w.log=w.log.slice(0,12);
- const trust=w.scenario&&w.season<=REVIEW_SEASON?settleTrust(w,absSeason(w)-1):null;
- return {damage,grown,spread:additions.size,event:event.type,funding,drowned:delta.drowned,built:delta.built,families:familyNews,trust};
+ const support=opening&&w.season<=REVIEW_SEASON?settleSupport(w,absSeason(w)-1,{
+  marshLost:Math.max(0,opening.marsh-w.tiles.filter(t=>t.type==='marsh').length),planted:Math.max(0,plantedNow()-opening.planted),cleared:w.seasonCleared??0,
+  propertyChange:landscapeIndices(w).propertyValue-opening.property}):null;
+ w.seasonCleared=0;
+ if(w.scenario){w.plantedAtSeasonStart=plantedNow();w.propertyAtSeasonStart=landscapeIndices(w).propertyValue}
+ return {damage,grown,spread:additions.size,event:event.type,funding,drowned:delta.drowned,built:delta.built,families:familyNews,support};
 }
 
 // Main game factory: terrain is entirely imported. The seed affects events only.
@@ -815,7 +823,7 @@ export function inheritWorld(prev,place,eventSeed='field-001',role='ecologist'){
  });
  if(prev.diversionSeason!=null)w.diversionSeason=prev.diversionSeason-shift;
  // The families remember the last appointee: a new one starts no higher than the default, and no lower than 2.
- if(prev.trust)w.trust={value:Math.max(2,Math.min(TRUST_START,prev.trust.value)),history:[],removed:null,inherited:prev.trust.value};
+ if(prev.support||prev.trust)w.support=inheritSupport(prev);
  createFamilies(w,{arrived:generation-1});
  markCrossings(w);refreshWater(w,0);w.initial=stats(w);setIndexBaseline(w);w.futureBaseline=futureBaseline(w);w.forecast=rollEvent(w);refreshWater(w,0);
  delete w.housingPressure;ensureHousingPressure(w);

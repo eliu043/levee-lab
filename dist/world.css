@@ -699,3 +699,15 @@ body.playing dialog .event-art{display:block;width:calc(100% + 56px);margin:-26p
 body.playing dialog.story-season .event-art{width:calc(100% + 56px)}
 /* The prologue's scene sits atop the text column, full width of the column. */
 body.playing dialog.story-prologue .story-art{width:calc(100% + 68px);margin:-34px -34px 18px;border-bottom:2px solid #ffcf3f;flex:none}
+/* Public support: three short meters, one per group. */
+.support-groups{display:inline-flex;flex-direction:column;gap:1px}
+.support-group{display:flex;align-items:center;gap:4px}
+.support-name{font-size:7.5px;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:#4a4943;width:42px;text-align:right}
+.support-chip .trust-squares{grid-template-columns:repeat(10,4px)}
+.support-chip .trust-squares i{width:4px;height:5px}
+.support-group.families .trust-squares i.on{background:#e2533d}
+.support-group.fishers .trust-squares i.on{background:#2d6a86}
+.support-group.taxbase .trust-squares i.on{background:#c79a1e}
+.support-chip.low{border-color:#e2533d}
+.review-trust ul{margin:6px 0 0;padding-left:18px}
+.review-trust li{margin:3px 0}

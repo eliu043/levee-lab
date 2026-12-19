@@ -19,7 +19,7 @@ import {storeMap,readMaps} from './scenario-archive.mjs';
 import {familyLabel,blockLabel,STATUS_TEXT,sinceLabel,plural} from './families.mjs';
 import {ALMANAC,ONE_RULE,premise,briefing,evidence,reportLines,stewardshipStyle,reviewHeadline} from './season-dispatch.mjs';
 import {prologue,seasonCard,storyStart,ecologistReach} from './narrative.mjs';
-import {ensureTrust,trustSentence,TRUST_MAX} from './trust.mjs';
+import {ensureSupport,supportTotal,supportSentence,groupSentence,GROUPS,GROUP_MAX,SUPPORT_MAX,REMOVED_AT} from './support.mjs';
 import {drawScene,hasScene} from './event-art.mjs';
 const $=s=>document.querySelector(s),canvas=$('#board'),ctx=canvas.getContext('2d');
 const STORAGE='levee-lab-real-places-v1';
@@ -594,7 +594,7 @@ function render(){
  if(!world)return;document.body.classList.add('playing');document.body.classList.remove('title-screen');
  const r=roleDefinition(world.role),s=stats(world),indices=landscapeIndices(world,s),progress=roleProgress(world,s,indices);
  $('#setup').hidden=true;$('#play').hidden=false;$('.title-row').hidden=true;
- $('#roleSummary').innerHTML=`<span class="role-emoji">${roleIconSVG(world.role,{size:26})||r.emoji}</span><span><b>${r.name}</b><span class="premise">${escape(premise(world.role))}</span></span><span class="charter-chip${progress>=r.target?' met':''}" title="Charter progress, judged ${PROJECTION_YEARS} years after the review. Today’s map: ${Math.max(0,roleProgressNow(world,s,indices))}.">${Math.max(0,progress)}<span class="of"> / ${r.target}</span><span class="when">in ${PROJECTION_YEARS} yrs</span></span>${trustChip()}`;
+ $('#roleSummary').innerHTML=`<span class="role-emoji">${roleIconSVG(world.role,{size:26})||r.emoji}</span><span><b>${r.name}</b><span class="premise">${escape(premise(world.role))}</span></span><span class="charter-chip${progress>=r.target?' met':''}" title="Charter progress, judged ${PROJECTION_YEARS} years after the review. Today’s map: ${Math.max(0,roleProgressNow(world,s,indices))}.">${Math.max(0,progress)}<span class="of"> / ${r.target}</span><span class="when">in ${PROJECTION_YEARS} yrs</span></span>${supportChip()}`;
  renderRestorationFinder();
  $('#effort').textContent=`${world.effort} / ${effortCapacity(world)}`;$('#funds').textContent=world.funds;$('#season').textContent=seasonName(world);
  $('#islandLabel').textContent=`NOAA ${world.geography.coverYear} / CENSUS ${world.geography.waterVintage} · EVENT SEED ${world.seed}`;$('#islandName').textContent=islandName(world);$('#placeCoordinates').textContent=`${world.geography.bbox[1].toFixed(3)}–${world.geography.bbox[3].toFixed(3)}°N · ${Math.abs(world.geography.bbox[2]).toFixed(3)}–${Math.abs(world.geography.bbox[0]).toFixed(3)}°W · ~${world.geography.cellSizeMeters[0]} m tiles`;
@@ -652,13 +652,15 @@ function render(){
  if(selected>=0)inspect(selected);else{$('#tileHeading').textContent='Choose a tile';$('#inspector').textContent='';}
  renderTileActions();messageStatus(message,error);
 }
-// Trust (trust.mjs): the families outside the line. A chip of ten squares beside the charter.
-function trustChip(){
+// Public support (support.mjs): three groups, one per index. A chip of three short meters beside the charter.
+function supportChip(){
  if(!world?.scenario)return '';
- const t=ensureTrust(world),v=t.value;
- return `<span class="trust-chip${v<=2?' low':''}${t.removed?' gone':''}" title="${escape(trustSentence(world))} If it reaches 0, the parish will appoint someone else."><span class="trust-label">TRUST</span><span class="trust-squares" aria-hidden="true">${Array.from({length:TRUST_MAX},(_,i)=>`<i${i<v?' class="on"':''}></i>`).join('')}</span><b>${v}</b></span>`;
+ const sup=ensureSupport(world),total=supportTotal(world);
+ const title=`${supportSentence(world)} ${GROUPS.map(g=>groupSentence(world,g.id)).join(' ')} If your support falls to ${REMOVED_AT}, the parish will appoint someone else.`;
+ const meters=GROUPS.map(g=>{const v=sup.groups[g.id];return `<span class="support-group ${g.id}${v<=2?' low':''}"><span class="support-name">${escape(g.short)}</span><span class="trust-squares" aria-hidden="true">${Array.from({length:GROUP_MAX},(_,i)=>`<i${i<v?' class="on"':''}></i>`).join('')}</span></span>`}).join('');
+ return `<span class="trust-chip support-chip${total<=REMOVED_AT+3?' low':''}${sup.removed?' gone':''}" title="${escape(title)}"><span class="trust-label">SUPPORT</span><span class="support-groups">${meters}</span><b>${total}</b></span>`;
 }
-function setRunning(value){if(value)closePreview();running=Boolean(value&&world&&!$('#play').hidden&&!world.trust?.removed);lastTick=performance.now();if(world)renderClock();if(!running&&world)save()}
+function setRunning(value){if(value)closePreview();running=Boolean(value&&world&&!$('#play').hidden&&!world.support?.removed);lastTick=performance.now();if(world)renderClock();if(!running&&world)save()}
 function openDialog(id){setRunning(false);$(id).showModal()}
 function renderClock(){
  if(!world)return;const clock=ensureClock(world),capacity=effortCapacity(world),recoveryMs=effortRecoveryMs(world);
@@ -686,7 +688,7 @@ function renderFunding(){
  $('#grantChoices').innerHTML=Object.entries(GRANTS).filter(([key])=>key===grantKey).map(([key,grant])=>`<button class="grant-choice" data-grant="${key}" ${canApply?'':'disabled'}><b>${grant.name}</b><span>${grant.description}</span><small>6 funds now · 8 on completion · review after 4 seasons</small></button>`).join('');
  document.querySelectorAll('[data-grant]').forEach(b=>b.onclick=()=>{closePreview();const before=snapshotImpact(world),result=applyGrant(world,b.dataset.grant);if(result.ok){recordImpact(before);undoState=null;undoAfter=null;save();render();renderFunding()}messageStatus(result.message,!result.ok)});
 }
-$('#playPause').onclick=()=>{if(world?.trust?.removed){messageStatus('The parish has replaced you. Start a new run from the Menu.',true);return}setRunning(!running)};
+$('#playPause').onclick=()=>{if(world?.support?.removed){messageStatus('The parish has replaced you. Start a new run from the Menu.',true);return}setRunning(!running)};
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{speed=Number(b.dataset.speed);lastTick=performance.now();renderClock()});
 $('#fundingButton').onclick=()=>{openDialog('#fundingDialog');renderFunding()};$('#closeFunding').onclick=()=>$('#fundingDialog').close();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setRunning(false)});
@@ -698,7 +700,7 @@ setInterval(()=>{
  if(result.seasons.length){
   recordImpact(before);undoState=null;undoAfter=null;lastActionTiles=[];$('.feedback-bar').classList.remove('action-applied');refreshRisk();save();render();
   const report=reportLines(world.lastEvent);
-  if(world.trust?.removed&&!world.trust.removedShown){
+  if(world.support?.removed&&!world.support.removedShown){
    setRunning(false);messageStatus('The parish has replaced you.');openRemoval(archiveEntry('Removed'));
   }else if(world.scenario&&world.season===REVIEW_SEASON){
    messageStatus(report.title);openReview(archiveEntry('Spring review'));
@@ -815,10 +817,11 @@ function familyReview(){
  return `<h3>The families</h3><p class="dispatch-note">${touched.length} famil${touched.length===1?'y was':'ies were'} touched by the water or a sale this year. ${stayed} still live there · ${count('selling')} selling · ${count('sold-outside')+count('sold-developer')} sold${count('sold-developer')?` (${count('sold-developer')} to you)`:''} · ${count('bought-out')} took a buyout. The names are invented; the pattern is not.</p><ul class="dispatch-lines family-news">${lines}${touched.length>10?`<li>…and ${touched.length-10} more, in the map inspector.</li>`:''}</ul>`;
 }
 function openRemoval(entry){
- const t=ensureTrust(world),role=roleDefinition(world.role);t.removedShown=true;save();
+ const t=ensureSupport(world),role=roleDefinition(world.role);t.removedShown=true;save();
  const season=SEASONS[world.season%4];
- const rows=t.history.map(h=>`<li><b>${escape(SEASONS[(h.season+4)%4])}</b> · trust ${h.from} → ${h.to}${h.reasons.length?`: ${escape(h.reasons.map(r=>`${r.d>0?'+':''}${r.d} ${r.why}`).join('; '))}`:''}</li>`).join('');
- $('#dispatchBody').innerHTML=`<canvas id="removalArt" class="event-art" aria-hidden="true"></canvas><p class="eyebrow">THE PARISH HALL · ${escape(season.toUpperCase())}, YEAR ${Math.floor(absSeason(world)/4)+1}</p><h2 id="dispatchTitle">The parish has replaced you.</h2><p>The families outside the line no longer came to your hearings. Without their support, the parish decided to appoint a new ${escape(role.name.toLowerCase())}.</p><h3>How it went</h3><ul class="dispatch-lines">${rows}</ul>${world.role==='ecologist'?`<p class="removal-reach">${escape(ecologistReach(world))} The parish replaced you all the same.</p>`:''}<p class="dispatch-note">The next appointee inherits this map, and some of the distrust: a run that starts from it begins at trust 2.</p><p class="evidence"><b>Source note.</b> Trust and its weights are game settings, not a survey. Repairs, raised houses and buyouts earn it back; floods, sales to outside buyers and fill that deepens a neighbour’s water cost it. Fill approved outside your authority is not held against you. This map is saved to the archive.</p><div class="dialog-actions"></div>`;
+ const rows=t.history.map(h=>{const moved=GROUPS.flatMap(g=>{const x=h.groups[g.id],why=x.reasons.filter(r=>r.d).map(r=>r.why);return x.to!==x.from?[`${g.short} ${x.from} → ${x.to}, because ${why.join(' and ')}`]:[]});
+  return `<li><b>${escape(SEASONS[(h.season+4)%4])}</b> · support ${h.from} → ${h.to}${moved.length?`. ${escape(moved.join('. '))}`:''}.</li>`}).join('');
+ $('#dispatchBody').innerHTML=`<canvas id="removalArt" class="event-art" aria-hidden="true"></canvas><p class="eyebrow">THE PARISH HALL · ${escape(season.toUpperCase())}, YEAR ${Math.floor(absSeason(world)/4)+1}</p><h2 id="dispatchTitle">The parish has replaced you.</h2><p>Your support in the parish fell to ${supportTotal(world)} of ${SUPPORT_MAX}. ${escape(GROUPS.filter(g=>t.groups[g.id]<=2).map((g,i)=>i?g.name.replace(/^The/,'the'):g.name).join(' and ')||'No single group')} no longer came to your hearings, and the parish decided to appoint a new ${escape(role.name.toLowerCase())}.</p><h3>How it went</h3><ul class="dispatch-lines">${rows}</ul>${world.role==='ecologist'?`<p class="removal-reach">${escape(ecologistReach(world))} The parish replaced you all the same.</p>`:''}<p class="dispatch-note">The next appointee inherits this map, and some of the lost support: a run that starts from it begins with each group no higher than 6 and no lower than 2.</p><p class="evidence"><b>Source note.</b> Support and its weights are game settings, not a survey. The families outside the line read flood risk, the fishing families read the marsh, and the parish tax base reads property value. Fill approved outside your authority is not held against you. This map is saved to the archive.</p><div class="dialog-actions"></div>`;
  drawScene($('#removalArt'),'removed');
  openDialog('#dispatchDialog');draw();
  void storeMap(entry).catch(()=>messageStatus('The map could not be saved to the archive. Export it from the Journal.',true));
@@ -841,7 +844,7 @@ ${(()=>{const pushed=fillPushed(world),d=pushed.deeper;if(!pushed.homes&&!d.home
   deeper=d.homes?`left it up to ${depthText(d.by)} deeper in ${d.homes} established home${d.homes===1?'':'s'} (${d.households} households) already in it`:'';
  return `<p class="dispatch-note review-pushed"><b>Next door.</b> Fill built this year ${[onto,deeper].filter(Boolean).join(', and ')}. No charter counts them.</p>`})()}
 <div class="review-compare"><div><small>Developed tiles in the winter water at the start</small><b>${startExposed}</b></div><div><small>Your charter on today’s map</small><b>${Math.max(0,roleProgressNow(world,s,indices))}</b></div><div><small>Your charter in ${PROJECTION_YEARS} years, the one that counts</small><b class="${progress>=role.target?'gain':'loss'}">${progress} / ${role.target}</b></div></div>
-<p class="review-trust"><b>Trust.</b> ${escape(trustSentence(world))}</p>
+<div class="review-trust"><p><b>Support.</b> ${escape(supportSentence(world))}</p><ul>${GROUPS.map(g=>`<li class="${g.id}">${escape(groupSentence(world,g.id))}</li>`).join('')}</ul></div>
 ${indexRows(null)}
 ${familyReview()}
 ${world.chronicle?.length?`<h3>The preserve so far</h3>${chronicleTable([...world.chronicle,chronicleEntry(world)],'Every run on this map, yours last')}`:''}<p class="dispatch-note">The next run can start from the map you leave: choose “As run ${world.generation??1} left it” on the start screen.</p>

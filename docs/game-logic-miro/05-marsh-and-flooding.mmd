@@ -1,0 +1,30 @@
+flowchart TB
+  EVENT["Forecast or preview event strength<br/>Use the same terrain and levees"] --> SOURCES["Find water connected to assumed<br/>freshwater or coastal boundary sources"]
+  SOURCES --> PATHS["Explore overland flood routes<br/>Connected open water retains full event strength"]
+  PATHS --> MORE{"Unprocessed flood routes remain?"}
+  MORE -->|No| RESULT["Derive exposed tiles<br/>Flooded development can take damage"]
+  MORE -->|Yes| LEVEE{"Levee blocks this route?"}
+  LEVEE -->|Yes| BLOCK["Stop this route"]
+  LEVEE -->|No| HEIGHT{"Arriving water exceeds<br/>the next tile's elevation?"}
+  HEIGHT -->|No| DRY["Tile stays dry on this route"]
+  HEIGHT -->|Yes| WET["Tile floods; continue exploring"]
+  WET --> MARSH{"Water crosses marsh?"}
+  MARSH -->|No| SAME["Continue without vegetation attenuation"]
+  MARSH -->|Yes| PATCH["Measure connected patch and vegetation condition<br/>Larger healthy patches provide stronger buffering"]
+  PATCH --> CONDITION["Grazing and accumulated game stress<br/>reduce the vegetation contribution"]
+  CONDITION --> REDUCE["Reduce outgoing flood strength<br/>Total reduction is capped"]
+  SAME --> COMPARE
+  REDUCE --> COMPARE["Keep the strongest arriving route<br/>A bypass can override the marsh-buffered route"]
+  COMPARE --> PATHS
+  BLOCK --> PATHS
+  DRY --> PATHS
+  RESULT --> COUNTERFACTUAL["Run a second comparison with marsh buffering OFF<br/>Keep event, terrain and levees identical"]
+  COUNTERFACTUAL --> BENEFIT["Tiles flooded only without buffering<br/>are marked as marsh-buffered"]
+  BENEFIT --> DISPLAY["Ecology layer: teal marsh; blue P buffered tiles<br/>Forecast reports buffered development"]
+  DISPLAY --> LIMITS["Severe events can overwhelm buffering<br/>Marsh itself can be wet while protecting inland land"]
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef marsh fill:#e0ead6,stroke:#648653,color:#283c34
+  classDef flood fill:#dcebef,stroke:#638b9d,color:#283c34
+  class LEVEE,HEIGHT,MARSH,MORE choice
+  class PATCH,CONDITION,REDUCE,BENEFIT marsh
+  class SOURCES,PATHS,WET,COMPARE flood

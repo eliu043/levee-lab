@@ -1,0 +1,28 @@
+flowchart TB
+  CLOCK["Play is active<br/>Speed multiplies game time: 1x, 2x or 4x"] --> ACTIVE{"Page visible, game open<br/>and no reference dialog open?"}
+  ACTIVE -->|No| PAUSE["Pause simulation<br/>No time passage or effort recovery"]
+  ACTIVE -->|Yes| TIME["Accumulate game time"]
+  TIME --> EFFORT["Every 5 game seconds<br/>Restore 1 effort, up to 24"]
+  EFFORT --> END{"60 game seconds reached?"}
+  END -->|No| TIME
+  END -->|Yes| EVENT["Advance the season<br/>Resolve the event that was already forecast"]
+  EVENT --> WATER["Calculate water connectivity and salinity<br/>Propagate flooding with levees and marsh buffering"]
+  WATER --> INVASIVES["Process existing invasive patches<br/>Hyacinth spread and nutria grazing"]
+  INVASIVES --> ARRIVAL["Apply a new invasive arrival if forecast<br/>New patches do not recursively spread this season"]
+  ARRIVAL --> DAMAGE["Damage newly flooded development<br/>Wear water-adjacent levees in high water"]
+  DAMAGE --> FAILURE["Levee failure opens a path for later events<br/>It does not retroactively rerun this flood"]
+  FAILURE --> GROWTH["Process tile changes<br/>Mud: 3 non-salty seasons to marsh<br/>Fresh channel sediment: 6 seasons to mud<br/>Marsh: 4 consecutive salty seasons to mud"]
+  GROWTH --> PLANTS["Age trees; young flooded trees may fail<br/>Gardens mature after 2 suitable seasons"]
+  PLANTS --> CHARTER["Update the engineer's safe-season progress"]
+  CHARTER --> INCOME["New undamaged development earns income<br/>Up to 4 funds per season in total"]
+  INCOME --> FUND["Pay local funding: +3 each season<br/>Pay state allocation: +12 each spring<br/>Review due grants and award earned completion funds"]
+  FUND --> FORECAST["Journal the outcome and roll the next forecast"]
+  FORECAST --> FEEDBACK["Clear action undo<br/>Recalculate previews, habitat and role progress<br/>Update the dashboard and autosave"]
+  FEEDBACK --> CLOCK
+  PAUSE -->|Player resumes| CLOCK
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef time fill:#dcebef,stroke:#638b9d,color:#283c34
+  classDef nature fill:#e0ead6,stroke:#648653,color:#283c34
+  class ACTIVE,END choice
+  class CLOCK,TIME,EFFORT,FUND time
+  class WATER,INVASIVES,ARRIVAL,GROWTH,PLANTS nature

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levee Lab · Flat plate mockup</title>
+<style>
+:root{
+ --paper:#f4f0e6;--ink:#2b2f38;--line:#8b8a83;--hair:#d9d3c4;
+ --built:#3b3f4a;--home:#ffffff;--threat:#ff5a4e;--you:#ffcf3f;
+ font-family:"Avenir Next","Avenir","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper)}
+.sheet{height:100vh;width:100vw;display:grid;grid-template-columns:clamp(210px,17vw,270px) 1.45fr 1fr;grid-template-rows:1fr 1fr minmax(150px,24vh)}
+.cap{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--line);font-weight:600}
+.title{grid-row:1/4;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#fffdf8;border-right:2px solid var(--built)}
+.title header{padding:16px 16px 12px}
+.title h1{font-size:clamp(22px,2vw,30px);font-weight:700;letter-spacing:-.02em;margin:5px 0 2px;line-height:1}
+.title h2{font-size:12px;font-weight:500;margin:0;color:#6b6a64}
+.sheets{list-style:none;margin:0 12px;padding:0;display:grid;gap:3px}
+.sheets li{display:grid;grid-template-columns:24px 1fr;padding:4px 8px;font-size:12px;font-weight:500;border-radius:6px;color:#55575e}
+.sheets li.on{background:var(--built);color:#fff;font-weight:600}
+.charters{padding:12px;display:grid;gap:6px}
+.charter{border-radius:8px;padding:7px 10px;background:#f1ede3}
+.charter.on{background:var(--you)}
+.charter b{display:block;font-size:13px;font-weight:700;margin:1px 0}
+.charter p{margin:0;font-size:11px;line-height:1.3}
+.charter:not(.on) p{display:none}
+.legend{padding:4px 16px 10px;display:grid;gap:6px;font-size:11px}
+.legend>div{display:flex;gap:8px;align-items:center}
+.legend svg{width:22px;height:22px;flex:none}
+.legend b{font-weight:600}.legend small{color:#7a7972}
+.block{margin-top:auto;font-size:10px;padding:8px 16px 12px;color:#6b6a64;line-height:1.5;border-top:1px solid var(--hair)}
+.pane{padding:12px 16px 8px;min-height:0;min-width:0;display:flex;flex-direction:column}
+.pane.axon{grid-column:2;grid-row:1/3}
+.pane.plan{grid-column:3;grid-row:1;border-left:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.pane.close{grid-column:3;grid-row:2;border-left:1px solid var(--hair)}
+.pane.section{grid-column:2/4;grid-row:3;border-top:1px solid var(--hair)}
+.pane-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+.pane-head h3{margin:0;font-size:14px;font-weight:600;white-space:nowrap}
+.pane-head h3 b{display:inline-block;min-width:22px;padding:1px 5px;margin-right:7px;border-radius:5px;background:var(--built);color:#fff;font-size:11px;text-align:center}
+.pane svg{display:block;flex:1;min-height:0;width:100%;height:100%;overflow:visible}
+.note{font-size:11px;line-height:1.35;color:#55575e;margin:4px 0 0}
+.faded{opacity:.4;filter:grayscale(1)}
+svg text{font-family:inherit}
+.halo text{paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <!-- Field-guide pictograms, drawn on a 20×24 box standing on (10,24). -->
+  <symbol id="i-spoonbill" viewBox="0 0 20 24">
+   <path d="M7 23V17M10 23V17" stroke="#c2456b" stroke-width="1.2"/>
+   <ellipse cx="9" cy="14" rx="6.5" ry="4.2" fill="#ff8fb3"/>
+   <path d="M3 13.5c-1-2 0-3.5 1.5-3.5" fill="none" stroke="#ff8fb3" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="M12 12c1.5-4 2-7 1-9" fill="none" stroke="#ffd0de" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="M13 3.2l5 1.4c1 .3 1.2 1.4.2 1.8L16 7" fill="#9d8a6a"/>
+   <circle cx="12.8" cy="3.8" r=".7" fill="#2b2f38"/>
+  </symbol>
+  <symbol id="i-heron" viewBox="0 0 20 24">
+   <path d="M8 23V16M11 23V16" stroke="#2b2f38" stroke-width="1"/>
+   <ellipse cx="9.5" cy="13.5" rx="5.5" ry="3.6" fill="#ffffff" stroke="#c8c3b6" stroke-width=".6"/>
+   <path d="M12.5 11.5c2-2 1-5-.5-6.5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="M12.5 11.5c2-2 1-5-.5-6.5" fill="none" stroke="#c8c3b6" stroke-width=".5"/>
+   <path d="M12.4 4.6l6.6 1.2-6.4 1" fill="#ffc21a"/>
+   <circle cx="12" cy="5" r=".6" fill="#2b2f38"/>
+  </symbol>
+  <symbol id="i-reeds" viewBox="0 0 20 24">
+   <path d="M6 24C6 16 5 12 4 9M10 24V6M14 24c0-7 1-11 2.5-13" fill="none" stroke="#5fae3d" stroke-width="1.4"/>
+   <rect x="2.6" y="4.5" width="2.6" height="6" rx="1.3" fill="#a8643a" transform="rotate(-12 4 7)"/>
+   <rect x="8.7" y="1" width="2.6" height="6.5" rx="1.3" fill="#a8643a"/>
+   <rect x="15.2" y="6" width="2.6" height="5.5" rx="1.3" fill="#a8643a" transform="rotate(14 16.5 9)"/>
+   <path d="M3 24c2-3 4-4 7-4s5 1 7 4" fill="#8fd14f"/>
+  </symbol>
+  <symbol id="i-redfish" viewBox="0 0 20 24">
+   <path d="M2 17c3-5 9-6 13-3l4-3v10l-4-3c-4 3-10 2-13-1z" fill="#ff7a2e"/>
+   <circle cx="15.6" cy="16" r="1.2" fill="#2b2f38"/>
+   <circle cx="5" cy="15.5" r=".7" fill="#2b2f38"/>
+   <path d="M1 22c3-1.4 6-1.4 9 0s6 1.4 9 0" fill="none" stroke="#3d93cc" stroke-width="1.2"/>
+  </symbol>
+  <symbol id="i-cypress" viewBox="0 0 20 24">
+   <path d="M8.5 24h3l-.5-6h-2z" fill="#7a5236"/>
+   <path d="M10 1c4 5 6.5 10 6.5 14 0 3-3 4-6.5 4s-6.5-1-6.5-4C3.5 11 6 6 10 1z" fill="#2f9e5b"/>
+   <path d="M10 5c2 3 3.5 6.5 3.5 9.5" fill="none" stroke="#7ed08f" stroke-width="1.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-pelican" viewBox="0 0 20 24">
+   <path d="M7 23v-5M10 23v-5" stroke="#2b2f38" stroke-width="1"/>
+   <ellipse cx="8.5" cy="15" rx="6" ry="3.8" fill="#8a6a55"/>
+   <path d="M11.5 13c1.5-2.5 1.5-6 0-8" fill="none" stroke="#f2e6d6" stroke-width="2.6" stroke-linecap="round"/>
+   <path d="M12 5l6.5 2.2c.4.8-.2 2-1.3 2.3L12.4 8" fill="#ffb21a"/>
+   <circle cx="11.6" cy="5.2" r="1.6" fill="#ffe58a"/><circle cx="12" cy="5" r=".55" fill="#2b2f38"/>
+  </symbol>
+ </defs>
+</svg>
+<main class="sheet" aria-label="Levee Lab flat plate mockup">
+ <aside class="title">
+  <header>
+   <div class="cap">Levee Lab</div>
+   <h1>Barataria Preserve</h1>
+   <h2>Jefferson Parish, Louisiana</h2>
+  </header>
+  <ol class="sheets">
+   <li><span>01</span><span>Charter</span></li>
+   <li class="on"><span>02</span><span>The winter test</span></li>
+   <li><span>03</span><span>The year</span></li>
+   <li><span>04</span><span>Review · now and in 30 years</span></li>
+   <li><span>05</span><span>The preserve so far</span></li>
+  </ol>
+  <section class="charters" id="charters" aria-label="Charters"></section>
+  <section class="legend" id="legend" aria-label="Key"></section>
+  <div class="block">Spring, year 1 · NOAA C-CAP 2021 · Census 2025 water · USACE levees · one cell ≈ 309 m</div>
+ </aside>
+ <section class="pane axon">
+  <div class="pane-head"><h3><b>B</b>The winter water</h3><span class="cap">Eastern half · heights exaggerated</span></div>
+  <svg id="axon" class="halo" role="img" aria-label="Axonometric of the preserve with the winter water in stepped depths"></svg>
+  <p class="note" id="axonNote"></p>
+ </section>
+ <section class="pane plan">
+  <div class="pane-head"><h3><b>A</b>Plan</h3><span class="cap">Today</span></div>
+  <svg id="plan" class="halo" role="img" aria-label="Plan of the preserve"></svg>
+ </section>
+ <section class="pane close">
+  <div class="pane-head"><h3><b>B2</b>Up close</h3><span class="cap">Homes outside the levees</span></div>
+  <svg id="axon2" class="halo" role="img" aria-label="Close axonometric of homes in the winter water"></svg>
+ </section>
+ <section class="pane section">
+  <div class="pane-head"><h3><b>C</b>Section A–A</h3><span class="cap">Through the walled town · today solid · 30 years dashed</span></div>
+  <svg id="section" class="halo" role="img" aria-label="Section through the walled town"></svg>
+ </section>
+</main>
+
+<script type="module">
+import {createPlaceWorld,floodOutlook,starvedEdge,project,households,ROLES,WINTER_LEVEL,WIDTH,HEIGHT} from '../island-model.mjs';
+import {propagateSurge} from '../marsh-resilience.mjs';
+import {familyLabel} from '../families.mjs';
+
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);parent?.appendChild(e);return e};
+
+const place=(await (await fetch('../data/playable-places.json')).json()).places.find(p=>p.id==='preserve');
+const w=createPlaceWorld(place,'reed-001','planner');
+const wet=new Set(floodOutlook(w,WINTER_LEVEL).risk);
+const heads=propagateSurge(w.tiles,w.coastalSources,WINTER_LEVEL,{width:WIDTH}).heads;
+const starved=new Set(starvedEdge(w));
+const future=project(w),wet30=new Set(future.exposed);
+const lost=new Set(w.tiles.flatMap((t,i)=>t.type==='marsh'&&future.world.tiles[i].type!=='marsh'?[i]:[]));
+const at=(x,y)=>x>=0&&y>=0&&x<WIDTH&&y<HEIGHT?y*WIDTH+x:-1;
+const defense=i=>{const t=w.tiles[i];return t&&t.type!=='water'&&(t.type==='levee'||(t.mappedDefense&&!t.defenseRemoved))};
+const SEC={row:8,x0:17,x1:35},CLOSE={x0:27,x1:35,y0:23,y1:29};
+
+// ---------- Colour: the built world is flat and quiet; the living world carries the colour.
+const BUILT='#3b3f4a',HOME='#ffffff',THREAT='#ff5a4e';
+const FIELD={water:'#a9d9e6',marsh:'#b9d86a',marshStarved:'#e6dcaa',forest:'#5fae63',swamp:'#4f9a5a',meadow:'#e7e0bf',mud:'#cdb88e',sand:'#efe3b8',developed:'#ebe6da',levee:BUILT};
+const field=(t,i)=>defense(i)?FIELD.levee:t.type==='marsh'?(starved.has(i)?FIELD.marshStarved:FIELD.marsh):t.type==='forest'?(t.elevation<1.5?FIELD.swamp:FIELD.forest):FIELD[t.type]??FIELD.meadow;
+// Winter water in four stepped depths, like contour tints.
+const BANDS=[[.25,'#bfe6f2'],[.5,'#6fc0e4'],[.8,'#2f8fd0'],[9,'#1a56b0']];
+const depthOf=i=>{const t=w.tiles[i];return heads[i]-Math.max(t.type==='water'?1.15:t.elevation,0)};
+const band=d=>BANDS.find(([lim])=>d<lim)[1];
+// Wetlands are meant to flood: over them the water is a thin sheet. Depth bands are kept for ground that should stay dry.
+const SHEET='#a8dcee';
+const wetland=t=>t.type==='marsh'||t.type==='water'||t.type==='mud'||(t.type==='forest'&&t.elevation<1.5);
+const waterTone=i=>{const t=w.tiles[i];return wetland(t)&&!defense(i)?[SHEET,.45]:[band(depthOf(i)),.8]};
+const wetHead=i=>{if(i<0)return false;const t=w.tiles[i];return Number.isFinite(heads[i])&&heads[i]>(t.type==='water'?0:t.elevation)};
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);return `rgb(${Math.round(((n>>16)&255)*f)},${Math.round(((n>>8)&255)*f)},${Math.round((n&255)*f)})`};
+
+// ---------- Life: where an icon stands, and whether it is thriving.
+const hash=(x,y)=>(((x*73856093)^(y*19349663)^(x*y*83492791))>>>0)%100;
+const nearMarsh=t=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>w.tiles[at(t.x+dx,t.y+dy)]?.type==='marsh');
+function life(i){
+ const t=w.tiles[i],h=hash(t.x,t.y);
+ if(t.type==='marsh'&&!defense(i)){const poor=starved.has(i);if(h<(poor?10:24))return {id:['spoonbill','heron','reeds','reeds'][h%4],faded:poor}}
+ if(t.type==='forest'&&!defense(i)&&h<16)return {id:t.elevation<1.5?'cypress':h%2?'cypress':'heron',faded:false};
+ if(t.type==='water'&&nearMarsh(t)&&h<16)return {id:h%3?'redfish':'pelican',faded:false};
+ return null;
+}
+const icon=(parent,id,x,y,size,faded)=>el('use',{href:`#i-${id}`,x:x-size/2,y:y-size*1.2,width:size,height:size*1.2,class:faded?'faded':''},parent);
+
+// ---------- Charters and key
+document.getElementById('charters').innerHTML=['ecologist','planner','developer'].map(id=>`<div class="charter${id==='planner'?' on':''}"><span class="cap" style="color:${id==='planner'?'#2b2f38':''}">${id==='planner'?'Your charter':'Charter'}</span><b>${ROLES[id].name}</b><p>${ROLES[id].goal}</p></div>`).join('');
+const key=(draw,b,s)=>{const d=document.createElement('div');const sv=el('svg',{viewBox:'0 0 22 22'});draw(sv);d.appendChild(sv);const t=document.createElement('span');t.innerHTML=`<b>${b}</b>${s?` <small>· ${s}</small>`:''}`;d.appendChild(t);return d};
+const lg=document.getElementById('legend');
+[[s=>{icon(s,'spoonbill',6,20,10);icon(s,'reeds',16,20,10)},'Life','thriving'],
+ [s=>{const g=el('g',{class:'faded'},s);icon(g,'spoonbill',6,20,10);icon(g,'reeds',16,20,10)},'Starved marsh','life fading'],
+ [s=>el('rect',{x:1,y:6,width:20,height:10,fill:SHEET},s),'Water over wetland','meant to flood'],
+ [s=>BANDS.forEach(([,c],k)=>el('rect',{x:k*5.5,y:6,width:5.5,height:10,fill:c},s)),'Water on dry ground','deeper is darker'],
+ [s=>{el('rect',{x:4,y:9,width:14,height:10,rx:2,fill:HOME,stroke:'#cfc9bb'},s);el('path',{d:'M3 10L11 3L19 10Z',fill:THREAT},s)},'Home in the water',''],
+ [s=>el('path',{d:'M2 17L20 5',stroke:BUILT,'stroke-width':4,'stroke-linecap':'round'},s),'Levee','']
+].forEach(([d,b,sm])=>lg.appendChild(key(d,b,sm)));
+
+// ---------- A · Plan: flat fields, the built world as clean shapes, life as icons.
+const S=18,plan=document.getElementById('plan');
+plan.setAttribute('viewBox',`-24 -24 ${WIDTH*S+48} ${HEIGHT*S+48}`);
+w.tiles.forEach((t,i)=>el('rect',{x:t.x*S,y:t.y*S,width:S+.4,height:S+.4,fill:field(t,i)},plan));
+// The winter water's reach, as one outline.
+const edge=[];for(const i of wet){const x=i%WIDTH,y=Math.floor(i/WIDTH);
+ if(!wet.has(at(x,y-1)))edge.push([x,y,x+1,y]);if(!wet.has(at(x,y+1)))edge.push([x,y+1,x+1,y+1]);
+ if(!wet.has(at(x-1,y)))edge.push([x,y,x,y+1]);if(!wet.has(at(x+1,y)))edge.push([x+1,y,x+1,y+1]);}
+const ed=edge.map(([a,b,c,d])=>`M${a*S} ${b*S}L${c*S} ${d*S}`).join('');
+el('path',{d:ed,stroke:'#fff',fill:'none','stroke-width':4.5,'stroke-linecap':'square'},plan);
+el('path',{d:ed,stroke:'#2f8fd0',fill:'none','stroke-width':2,'stroke-linecap':'square'},plan);
+// Levees: one heavy rounded line.
+const lv=[];w.tiles.forEach((t,i)=>{if(!defense(i))return;for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){const j=at(t.x+dx,t.y+dy);if(j>=0&&defense(j)&&!(dx&&dy&&(defense(at(t.x+dx,t.y))||defense(at(t.x,t.y+dy)))))lv.push(`M${(t.x+.5)*S} ${(t.y+.5)*S}L${(t.x+dx+.5)*S} ${(t.y+dy+.5)*S}`)}});
+el('path',{d:lv.join(''),stroke:BUILT,'stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'},plan);
+// Homes: one white block each, red if in today's water.
+w.tiles.forEach((t,i)=>{if(t.type!=='developed')return;const m=3;
+ el('rect',{x:t.x*S+m+1.2,y:t.y*S+m+1.2,width:S-2*m,height:S-2*m,rx:2.5,fill:'rgba(43,47,56,.25)'},plan);
+ el('rect',{x:t.x*S+m,y:t.y*S+m,width:S-2*m,height:S-2*m,rx:2.5,fill:wet.has(i)?THREAT:HOME,stroke:wet30.has(i)&&!wet.has(i)?THREAT:'none','stroke-width':1.6},plan);});
+w.tiles.forEach((t,i)=>{const l=life(i);if(l)icon(plan,l.id,(t.x+.5)*S,(t.y+.95)*S,S*.95,l.faded)});
+const cy=(SEC.row+.5)*S;
+el('line',{x1:SEC.x0*S-8,y1:cy,x2:(SEC.x1+1)*S+8,y2:cy,stroke:BUILT,'stroke-width':1.2,'stroke-dasharray':'8 4'},plan);
+el('text',{x:SEC.x0*S-12,y:cy+4,'font-size':12,'font-weight':700,'text-anchor':'end'},plan).textContent='A';
+el('rect',{x:CLOSE.x0*S,y:CLOSE.y0*S,width:(CLOSE.x1-CLOSE.x0)*S,height:(CLOSE.y1-CLOSE.y0)*S,rx:4,fill:'none',stroke:BUILT,'stroke-width':1.6,'stroke-dasharray':'4 3'},plan);
+el('text',{x:CLOSE.x0*S-5,y:CLOSE.y0*S+11,'font-size':12,'font-weight':700,'text-anchor':'end'},plan).textContent='B2';
+
+// ---------- B · Axon: flat prisms, white homes, life standing up, water in stepped depths.
+function drawAxon(svg,{x0=0,x1=WIDTH,y0=0,y1=HEIGHT,A=12,Zs=11,dots=false,frame=null,cut=null}){
+ const Q=(x,y,h)=>[(x-x0-(y-y0))*A,(x-x0+(y-y0))*A/2-h*Zs];
+ const P=(pts,fill,extra={})=>el('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill,...extra},svg);
+ const cells=w.tiles.map((t,i)=>i).filter(i=>{const t=w.tiles[i];return t.x>=x0&&t.x<x1&&t.y>=y0&&t.y<y1}).sort((a,b)=>(w.tiles[a].x+w.tiles[a].y)-(w.tiles[b].x+w.tiles[b].y)||w.tiles[a].x-w.tiles[b].x);
+ for(const i of cells){
+  const t=w.tiles[i],x=t.x,y=t.y,lev=defense(i),h=t.type==='water'?.9:t.elevation+(lev?.6:0),c=field(t,i);
+  P([Q(x,y+1,0),Q(x+1,y+1,0),Q(x+1,y+1,h),Q(x,y+1,h)],shade(c,.74));
+  P([Q(x+1,y,0),Q(x+1,y+1,0),Q(x+1,y+1,h),Q(x+1,y,h)],shade(c,.87));
+  P([Q(x,y,h),Q(x+1,y,h),Q(x+1,y+1,h),Q(x,y+1,h)],c,{stroke:c,'stroke-width':.4});
+  if(t.type==='developed'){const m=.2,hw=h+.42,hr=hw+.3,roof=wet.has(i)?THREAT:BUILT;
+   P([Q(x+m,y+1-m,h),Q(x+1-m,y+1-m,h),Q(x+1-m,y+1-m,hw),Q(x+m,y+1-m,hw)],'#e9e6df');
+   P([Q(x+1-m,y+m,h),Q(x+1-m,y+1-m,h),Q(x+1-m,y+1-m,hw),Q(x+1-m,y+m,hw)],HOME);
+   P([Q(x+m,y+m,hw),Q(x+1-m,y+m,hw),Q(x+1-m,y+.5,hr),Q(x+m,y+.5,hr)],shade(roof==='#ff5a4e'?roof:'#4a4f5c',1));
+   P([Q(x+1-m,y+1-m,hw),Q(x+1-m,y+m,hw),Q(x+1-m,y+.5,hr)],'#f4f2ed');
+   P([Q(x+m,y+.5,hr),Q(x+1-m,y+.5,hr),Q(x+1-m,y+1-m,hw),Q(x+m,y+1-m,hw)],roof);
+   if(dots){const n=households(t);for(let k=0;k<n;k++){const [px,py]=Q(x+.3+k*(.4/Math.max(1,n-1)),y+.5,hr+.08);el('circle',{cx:px,cy:py,r:A*.06,fill:wet.has(i)?'#fff':BUILT,stroke:BUILT,'stroke-width':.6},svg)}}
+  }
+  // Winter water: a flat plane at its local height, tinted by depth.
+  if(wetHead(i)){const head=heads[i],bottom=t.type==='water'?.9:t.elevation,[col,op]=waterTone(i);
+   P([Q(x,y,head),Q(x+1,y,head),Q(x+1,y+1,head),Q(x,y+1,head)],col,{'fill-opacity':op,stroke:col,'stroke-opacity':op,'stroke-width':.4});
+   const sI=at(x,y+1),eI=at(x+1,y);
+   if(y+1>=y1||!wetHead(sI))P([Q(x,y+1,bottom),Q(x+1,y+1,bottom),Q(x+1,y+1,head),Q(x,y+1,head)],shade(col,.82),{'fill-opacity':Math.min(.85,op+.15)});
+   if(x+1>=x1||!wetHead(eI))P([Q(x+1,y,bottom),Q(x+1,y+1,bottom),Q(x+1,y+1,head),Q(x+1,y,head)],shade(col,.92),{'fill-opacity':Math.min(.85,op+.1)});
+   if(sI>=0&&y+1<y1&&!wetHead(sI)&&w.tiles[sI].type!=='water')el('path',{d:`M${Q(x,y+1,head)}L${Q(x+1,y+1,head)}`,stroke:'#fff','stroke-width':1.4},svg);
+   if(eI>=0&&x+1<x1&&!wetHead(eI)&&w.tiles[eI].type!=='water')el('path',{d:`M${Q(x+1,y,head)}L${Q(x+1,y+1,head)}`,stroke:'#fff','stroke-width':1.4},svg);
+  }
+  const l=life(i);if(l){const top=wetHead(i)?Math.max(heads[i],h):h,[px,py]=Q(x+.5,y+.5,top);icon(svg,l.id,px,py+A*.15,A*(dots?1.1:1.3),l.faded)}
+ }
+ if(cut){const {row,from,to}=cut;el('polygon',{points:[Q(Math.max(x0,from),row+.5,0),Q(Math.min(x1,to+1),row+.5,0),Q(Math.min(x1,to+1),row+.5,3),Q(Math.max(x0,from),row+.5,3)].map(p=>p.join(',')).join(' '),fill:'none',stroke:BUILT,'stroke-width':1,'stroke-dasharray':'8 4'},svg);
+  const [lx,ly]=Q(Math.max(x0,from),row+.5,3);el('text',{x:lx-6,y:ly,'font-size':12,'font-weight':700,'text-anchor':'end'},svg).textContent='A'}
+ if(frame){el('path',{d:`M${Q(frame.x0,frame.y0,0)}L${Q(frame.x1,frame.y0,0)}L${Q(frame.x1,frame.y1,0)}L${Q(frame.x0,frame.y1,0)}Z`,fill:'none',stroke:BUILT,'stroke-width':1.2,'stroke-dasharray':'4 3'},svg);
+  const [bx,by]=Q(frame.x1,frame.y0,0);el('text',{x:bx+6,y:by,'font-size':12,'font-weight':700},svg).textContent='B2'}
+ return Q;
+}
+const fit=(svg,pad=10,extraR=0)=>{const b=svg.getBBox();svg.setAttribute('viewBox',`${b.x-pad} ${b.y-pad} ${b.width+2*pad+extraR} ${b.height+2*pad}`)};
+const ax=document.getElementById('axon');
+drawAxon(ax,{x0:13,cut:{row:SEC.row,from:SEC.x0,to:SEC.x1},frame:CLOSE});fit(ax);
+const thriving=w.tiles.filter((t,i)=>life(i)&&!life(i).faded).length,fading=w.tiles.filter((t,i)=>life(i)?.faded).length;
+const hh=w.tiles.reduce((s,t,i)=>s+(wet.has(i)?households(t):0),0);
+document.getElementById('axonNote').innerHTML=`The winter water enters from the Gulf, front left, at 2.3 and loses height over every cell of healthy marsh. Over marsh it is a thin sheet: marsh is meant to flood. Where it stands on ground that should be dry, the blue darkens with depth. <b>${hh} households</b> stand in it today. Where no river sediment reaches, the marsh bleaches and its life fades.`;
+
+const ax2=document.getElementById('axon2');
+const Q2=drawAxon(ax2,{...CLOSE,A:40,Zs:34,dots:true});
+let bb=ax2.getBBox();
+w.tiles.flatMap((t,i)=>t.family&&wet.has(i)&&t.x>=CLOSE.x0&&t.x<CLOSE.x1&&t.y>=CLOSE.y0&&t.y<CLOSE.y1?[i]:[]).slice(0,3).forEach((i,n)=>{
+ const t=w.tiles[i],[px,py]=Q2(t.x+.5,t.y+.5,t.elevation+.75),tx=bb.x+bb.width+30,ty=bb.y+30+n*56;
+ el('path',{d:`M${px} ${py}L${tx-34} ${ty-4}L${tx-6} ${ty-4}`,stroke:BUILT,'stroke-width':.8,fill:'none',class:'ann'},ax2);el('circle',{cx:px,cy:py,r:2.4,fill:BUILT,class:'ann'},ax2);
+ const g=el('text',{x:tx,y:ty,'font-size':15},ax2);el('tspan',{x:tx,dy:0,'font-weight':700},g).textContent=familyLabel(t);
+ el('tspan',{x:tx,dy:17},g).textContent=`since ${t.family.since} · water ${(heads[i]-t.elevation).toFixed(2)} above the floor`;});
+fit(ax2);
+
+// ---------- C · Section: ground in its field colour, water filled by depth.
+const sec=document.getElementById('section');
+const cols=[...Array(SEC.x1-SEC.x0+1).keys()].map(k=>SEC.x0+k),row=cols.map(x=>at(x,SEC.row));
+const box=sec.getBoundingClientRect(),top=2.9,vbH=Math.max(120,box.height),SH=(vbH-70)/top,SW=Math.max(24,(box.width-360)/cols.length);
+sec.setAttribute('viewBox',`-50 ${-top*SH-20} ${box.width} ${vbH}`);
+for(let h=0;h<=2.5;h+=.5){el('line',{x1:-6,y1:-h*SH,x2:cols.length*SW,y2:-h*SH,stroke:'#e4ddcc','stroke-width':.8,class:'ann'},sec);el('text',{x:-10,y:-h*SH+3,'font-size':10,'text-anchor':'end',fill:'#8b8a83'},sec).textContent=h.toFixed(1)}
+row.forEach((i,k)=>{const t=w.tiles[i],x=k*SW,lev=defense(i),h=t.type==='water'?.9:t.elevation+(lev?.6:0),c=field(t,i);
+ el('rect',{x,y:-h*SH,width:SW+.5,height:h*SH,fill:shade(lev?BUILT:'#cdb88e',lev?1:.95)},sec);
+ el('rect',{x,y:-h*SH,width:SW+.5,height:Math.min(8,h*SH),fill:c},sec);
+ if(wetHead(i)){const [col,op]=waterTone(i);el('rect',{x,y:-heads[i]*SH,width:SW+.5,height:(heads[i]-(t.type==='water'?.9:t.elevation))*SH,fill:col,'fill-opacity':op+.1},sec)}
+ if(t.type==='developed'){const hw=.36*SH,hr=.16*SH,roof=wet.has(i)?THREAT:BUILT;
+  el('rect',{x:x+8,y:-h*SH-hw,width:SW-16,height:hw,fill:HOME,stroke:wet30.has(i)?THREAT:'#cfc9bb','stroke-width':wet30.has(i)?2:1},sec);
+  el('path',{d:`M${x+5} ${-h*SH-hw}L${x+SW/2} ${-h*SH-hw-hr}L${x+SW-5} ${-h*SH-hw}Z`,fill:roof},sec);
+  el('text',{x:x+SW/2,y:-h*SH-hw/2+4,'font-size':10,'font-weight':700,'text-anchor':'middle',fill:BUILT},sec).textContent=households(t);}
+ const l=life(i);if(l)icon(sec,l.id,x+SW/2,-(wetHead(i)?Math.max(heads[i],h):h)*SH,Math.min(SW*.8,30),l.faded);
+ el('text',{x:x+SW/2,y:16,'font-size':10,'text-anchor':'middle',fill:'#8b8a83'},sec).textContent=t.type==='developed'?'homes':lev?'levee':t.type==='water'?'canal':t.type;
+});
+let d30='',pen=false;row.forEach((i,k)=>{if(wetHead(i)){const yy=-(heads[i]+.16)*SH;d30+=`${pen?'L':'M'}${k*SW} ${yy}L${(k+1)*SW} ${yy}`;pen=true}else pen=false});
+el('path',{d:d30,fill:'none',stroke:'#1a56b0','stroke-width':1.4,'stroke-dasharray':'6 4'},sec);
+const lowHome=row.find(i=>w.tiles[i].type==='developed'&&w.tiles[i].elevation<2),lk=row.indexOf(lowHome),floor=w.tiles[lowHome].elevation;
+const beside=row.map((i,k)=>[i,k]).find(([i,k])=>k>lk&&wetHead(i)&&w.tiles[i].type!=='water');
+if(beside){const [bi,bk]=beside,tx=cols.length*SW+24,ty=-(heads[bi]+floor)/2*SH;
+ el('path',{d:`M${(bk+.5)*SW} ${-heads[bi]*SH}V${-floor*SH}`,stroke:THREAT,'stroke-width':2,class:'ann'},sec);
+ el('path',{d:`M${(bk+.5)*SW+4} ${ty}H${tx-6}`,stroke:BUILT,'stroke-width':.8,class:'ann'},sec);
+ const g=el('text',{x:tx,y:ty-16,'font-size':12},sec);
+ [['Winter water '+heads[bi].toFixed(2),700],[`${(heads[bi]-floor).toFixed(2)} above the floors next door,`,400],['held off by one block on higher ground.',400],['+0.16 of sea rise (dashed) reaches them.',400]].forEach(([s,wt],n)=>{el('tspan',{x:tx,dy:n?15:0,'font-weight':wt},g).textContent=s});}
+el('text',{x:0,y:34,'font-size':11,'font-weight':700},sec).textContent='A';el('text',{x:cols.length*SW,y:34,'font-size':11,'font-weight':700,'text-anchor':'end'},sec).textContent='A';
+
+// ---------- Pixelation: the world is rasterised at a coarse pixel and scaled up sharp;
+// the drawing layer (labels, leaders, cut lines, frames) stays vector on top.
+const PX=Number(new URLSearchParams(location.search).get('px')??0)||null;
+const defs=document.querySelector('svg[aria-hidden] defs').outerHTML;
+async function pixelate(svg,px){
+ if(!px)return;
+ const vb=svg.viewBox.baseVal,rect=svg.getBoundingClientRect(),scale=Math.min(rect.width/vb.width,rect.height/vb.height);
+ const isAnn=n=>n.tagName==='text'||n.hasAttribute('stroke-dasharray')||n.classList.contains('ann');
+ const art=[...svg.children].filter(n=>!isAnn(n));
+ const W=Math.max(1,Math.round(vb.width*scale/px)),H=Math.max(1,Math.round(vb.height*scale/px));
+ const src=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" width="${W}" height="${H}" shape-rendering="crispEdges"><style>.faded{opacity:.4;filter:grayscale(1)}</style>${defs}${art.map(n=>n.outerHTML).join('')}</svg>`;
+ const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);await img.decode();
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(img,0,0,W,H);
+ art.forEach(n=>n.remove());
+ const im=el('image',{href:cv.toDataURL(),x:vb.x,y:vb.y,width:vb.width,height:vb.height,preserveAspectRatio:'none',style:'image-rendering:pixelated'});
+ svg.insertBefore(im,svg.firstChild);
+}
+const sizes={axon:2,axon2:3,plan:2,section:3}; // CSS px per art pixel; ?px=N overrides all
+for(const [id,px] of Object.entries(sizes))await pixelate(document.getElementById(id),PX??px);
+</script>
+</body>
+</html>

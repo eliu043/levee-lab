@@ -1,0 +1,10 @@
+{
+  "name": "levee-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local educational river restoration prototype",
+  "scripts": {
+    "start": "python3 scripts/serve-local.py",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

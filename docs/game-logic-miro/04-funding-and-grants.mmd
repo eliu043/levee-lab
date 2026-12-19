@@ -1,0 +1,24 @@
+flowchart TB
+  ECONOMY["Ways to fund interventions"] --> PUBLIC["PUBLIC FUNDING<br/>Local: +3 every season<br/>State: +12 every spring"]
+  ECONOMY --> EARNED["EARNED INCOME<br/>Timber: gain 3 funds; lose forest and habitat<br/>Fishing and gardens: gain 2 funds per catch or crop unit<br/>New undamaged homes: up to 4 funds per season"]
+  ECONOMY --> OFFER{"No active grant and<br/>this year's application unused?"}
+  OFFER -->|No| WAIT["Finish the current grant<br/>or wait for next year's application"]
+  OFFER -->|Yes| CHOOSE["Choose one commitment<br/>Community grove, wetland restoration or flood resilience"]
+  CHOOSE --> ADVANCE["Receive 6 advance funds immediately<br/>No effort cost; clear the action undo"]
+  ADVANCE --> WORK["Complete work after application<br/>Track distinct project tiles"]
+  WORK --> TYPES["Grove: plant trees<br/>Wetland: plant marsh<br/>Resilience: build or repair levees"]
+  TYPES --> HOLD["Keep qualifying tiles through the review<br/>Grove trees must be at least 3 seasons old"]
+  HOLD --> REVIEW{"4 seasons after application:<br/>at least 3 qualifying tiles remain?"}
+  REVIEW -->|Yes| PAY["Receive 8 completion funds"]
+  REVIEW -->|No| MISS["No completion payment<br/>Keep the 6-fund advance; no debt or clawback"]
+  PAY --> CLOSE["Close the grant and record the result"]
+  MISS --> CLOSE
+  CLOSE --> OFFER
+  PUBLIC --> BUDGET["Funds pay for planting, construction<br/>maintenance and invasive removal"]
+  EARNED --> BUDGET
+  PAY --> BUDGET
+  ADVANCE --> BUDGET
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef money fill:#e0ead6,stroke:#648653,color:#283c34
+  class OFFER,REVIEW choice
+  class PUBLIC,ADVANCE,PAY,BUDGET money

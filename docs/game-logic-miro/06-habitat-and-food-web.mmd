@@ -1,0 +1,24 @@
+flowchart TB
+  WORLD["Current tile types, salinity, water connections<br/>gardens and invasive patches"] --> MASKS["Calculate species habitat eligibility<br/>Use the same rules for map highlights and counters"]
+  MASKS --> NINE["Nine suitable-habitat counters<br/>Oyster, shrimp, alligator, bird, crab<br/>raccoon, water beetle, dragonfly, pollinator"]
+  MASKS --> SHRIMP["Shrimp nursery tile<br/>Non-sea water; no hyacinth<br/>Touches marsh and fits fishing habitat"]
+  MASKS --> CANDIDATE{"Candidate is marsh<br/>without nutria?"}
+  CANDIDATE -->|No| NO["No supported feeding area at this tile"]
+  CANDIDATE -->|Yes| SEARCH["Search up to 2 orthogonal steps through water<br/>Levees and intervening land block the route"]
+  SHRIMP -.->|Nursery tile set| SEARCH
+  SEARCH --> THRESHOLD{"At least 3 reachable<br/>shrimp nursery tiles?"}
+  THRESHOLD -->|Yes| FEED["Potential wading-bird feeding area supported"]
+  THRESHOLD -->|No| NO
+  FEED --> VISUAL["Show gold feeding markers and selected-tile explanation<br/>Display feeding-area count separately"]
+  NO --> CHANGE["Player actions, growth or invasive spread<br/>can change eligibility"]
+  VISUAL --> CHANGE
+  CHANGE --> WORLD
+  NINE --> HABITAT["Counts represent suitable tiles<br/>not individual animals or breeding success"]
+  VISUAL --> HABITAT
+  HABITAT --> LIMIT["No predator population growth, prey consumption<br/>reproduction or mortality model is implemented"]
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef nature fill:#e0ead6,stroke:#648653,color:#283c34
+  classDef support fill:#f0dfb6,stroke:#ad874d,color:#283c34
+  class CANDIDATE,THRESHOLD choice
+  class WORLD,MASKS,SHRIMP nature
+  class FEED,VISUAL support

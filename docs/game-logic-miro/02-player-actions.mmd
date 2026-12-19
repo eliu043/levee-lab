@@ -1,0 +1,29 @@
+flowchart TB
+  TOOL["Choose a tool and click a tile<br/>The same action works in both map views"] --> INSPECT{"Inspection only?"}
+  INSPECT -->|Yes| INFO["Show conditions, habitat and source data<br/>No resource cost or world change"]
+  INSPECT -->|No| ABILITY{"Using the role ability?"}
+  ABILITY -->|Yes| READY{"Cooldown finished<br/>and center tile eligible?"}
+  READY -->|No| FAIL["Explain the restriction<br/>Spend nothing"]
+  READY -->|Yes| TARGETS["Select the center and eligible adjacent tiles<br/>Up to 3 total; developer builds 1 raised home"]
+  ABILITY -->|No| TILE{"Chosen tile fits the tool?"}
+  TILE -->|No| FAIL
+  TILE -->|Yes| RESOURCES
+  TARGETS --> RESOURCES{"Enough effort and funds?"}
+  RESOURCES -->|No| WAIT["Wait for recovery or public funding<br/>Fish, harvest or cut mature timber for income"]
+  RESOURCES -->|Yes| SNAPSHOT["Keep the previous world for one-step undo"]
+  SNAPSHOT --> SPEND["Deduct effort and funds<br/>Apply the selected tile change"]
+  SPEND --> EXAMPLES["Examples<br/>Timber: 0.5 effort, gain 3 funds, lose forest<br/>Plant tree or marsh: 1 effort and 2 funds<br/>Repair: restore home or levee condition"]
+  EXAMPLES --> TRACK["Record distinct work for an active grant<br/>Ability use starts a 3-season cooldown"]
+  TRACK --> RECOMPUTE["Refresh water, habitat, flood forecast<br/>and marsh-buffered development"]
+  RECOMPUTE --> SHOW["Show immediate resource and habitat changes<br/>Save the run and return control to the player"]
+  SHOW --> UNDO{"Undo before the next season<br/>or a new grant application?"}
+  UNDO -->|Yes| RESTORE["Restore the action's tiles and resource changes<br/>Keep elapsed clock time and effort recovery"]
+  RESTORE --> RECOMPUTE
+  UNDO -->|No| KEEP["Keep the consequences and continue"]
+  INFO --> KEEP
+  FAIL --> KEEP
+  WAIT --> KEEP
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef change fill:#e0ead6,stroke:#648653,color:#283c34
+  class INSPECT,ABILITY,READY,TILE,RESOURCES,UNDO choice
+  class SPEND,TRACK,RECOMPUTE,RESTORE change

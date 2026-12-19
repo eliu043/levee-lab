@@ -1,0 +1,32 @@
+flowchart LR
+  WATER["Water"] -->|Place sediment| MUD["Mud"]
+  WATER -->|Eligible fresh channel accumulates 6 sediment seasons| MUD
+  MUD -->|Mud age reaches 3 non-salty seasons| MARSH["Marsh"]
+  MUD -->|Plant marsh| MARSH
+  MEADOW["Open land"] -->|Plant marsh beside water| MARSH
+  MARSH -->|4 consecutive salty game seasons| MUD
+  MARSH -->|Nutria grazing succeeds| MUD
+  MARSH -->|Plant tree when dry| FOREST["Forest"]
+  MEADOW -->|Plant tree when dry| FOREST
+  FOREST -->|Harvest mature timber; gain 3 funds| MEADOW
+  FOREST -->|A young tree fails in high water| MEADOW
+  MEADOW -->|Dig beside water| WATER
+  MUD -->|Dig beside water| WATER
+  SHORE["Shore"] -->|Dig beside water| WATER
+  LAND["Eligible open land, marsh, shore or mud<br/>Beside water or an existing levee"] -->|Build levee| LEVEE["Levee"]
+  LEVEE -->|Repair a worn segment| LEVEE
+  LEVEE -->|High-water wear reduces condition to zero| MUD
+  LEVEE -->|Player removes segment| RESTORE["Restore recorded underlying land cover<br/>or the legacy mud/open-land fallback"]
+  BUILD["Dry open land, shore or forest<br/>Without a garden"] -->|Build home| HOME["Developed"]
+  HOME -->|Flooded and not previously damaged| DAMAGED["Developed + damaged flag"]
+  DAMAGED -->|Repair home| HOME
+  MEADOW -->|Plant on fresh, dry ground| GARDEN["Open land + garden flag"]
+  GARDEN -->|2 suitable seasons; then harvest| GARDEN
+  MARSH -.-> SERVICE["Marsh is habitat and flood-buffering infrastructure<br/>Its benefit depends on patch health and flood routes"]
+  WATER -.-> OVERLAYS["Salinity, sediment and hyacinth are conditions<br/>They are not separate terrain types"]
+  classDef nature fill:#e0ead6,stroke:#648653,color:#283c34
+  classDef water fill:#dcebef,stroke:#638b9d,color:#283c34
+  classDef built fill:#ebe9dc,stroke:#8c927a,color:#283c34
+  class MARSH,FOREST,MEADOW,GARDEN,SERVICE nature
+  class WATER,MUD water
+  class LEVEE,HOME,DAMAGED built

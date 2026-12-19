@@ -1,0 +1,39 @@
+flowchart TB
+  START(["Start or return to Wetland Commons"]) --> SAVE{"Resume a saved run?"}
+  SAVE -->|Yes| RESUME["Restore landscape, role, resources and clock<br/>Open paused; no offline catch-up"]
+  SAVE -->|No| SETUP["Choose real location, role and event seed<br/>Geography stays fixed; events vary"]
+  SETUP --> NEW["Start with 24 funds and 24 effort<br/>1080 tiles; new run begins playing"]
+  RESUME --> DASH["Shared dashboard<br/>Map, resources, habitat, forecast and action feedback"]
+  NEW --> DASH
+  DASH --> ACT["PLAYER ACTIONS<br/>Inspect, plant, build, remove, harvest or repair"]
+  DASH --> RUN["CLOCK CONTROLS<br/>Play or pause; choose 1x, 2x or 4x"]
+  DASH --> GRANT["OPTIONAL GRANTS<br/>Choose a funded commitment"]
+  ACT --> VALID{"Eligible tile, enough resources<br/>and ability ready if needed?"}
+  VALID -->|No| REJECT["Explain why; spend nothing"]
+  REJECT --> DASH
+  VALID -->|Yes| APPLY["Spend resources; change tiles<br/>Track grant work; allow latest-action undo"]
+  APPLY --> WORLD["Recalculate water connections, salinity<br/>flood exposure, marsh buffering and habitat"]
+  GRANT --> FUNDS["Grant advance now<br/>Completion review after four seasons"]
+  FUNDS --> FEEDBACK
+  RUN --> TICK{"Clock running and page active?"}
+  TICK -->|No| PLAN["Plan freely; time and recovery stop"]
+  PLAN --> DASH
+  TICK -->|Yes| RECOVER["Restore effort over time<br/>+1 per 5 game seconds, capped at 24"]
+  RECOVER --> BOUNDARY{"60 game seconds elapsed?"}
+  BOUNDARY -->|Not yet| DASH
+  BOUNDARY -->|Yes| SEASON["Resolve the forecast event and seasonal changes<br/>Pay local, annual and earned grant funding"]
+  SEASON --> WORLD
+  WORLD --> FEEDBACK["Update metrics, role progress, journal<br/>and next forecast; autosave"]
+  FEEDBACK --> GOAL{"Role charter achieved?"}
+  GOAL -->|Yes| MILESTONE["Celebrate a milestone<br/>Keep playing; no hard game-over"]
+  GOAL -->|Not yet| DASH
+  MILESTONE --> DASH
+  DASH -.-> VIEWS["VIEW ONLY<br/>Plan or isometric; landscape, salinity or ecology<br/>Stress previews never change the saved world"]
+  classDef choice fill:#f4e8cc,stroke:#ad874d,color:#283c34
+  classDef nature fill:#e0ead6,stroke:#648653,color:#283c34
+  classDef time fill:#dcebef,stroke:#638b9d,color:#283c34
+  classDef view fill:#ece9f1,stroke:#8c7b9c,color:#283c34
+  class SAVE,VALID,GOAL,BOUNDARY,TICK choice
+  class WORLD,SETUP,MILESTONE nature
+  class RUN,RECOVER,SEASON time
+  class VIEWS view

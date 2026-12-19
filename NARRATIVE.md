@@ -130,4 +130,4 @@ If a change to the model ever lets planted marsh lower someone's water, the line
 
 ## Event scenes (built)
 
-Half-Earth puts a dithered photograph on every event. Our version is drawn, not photographed: small pixel scenes in our palette, and every figure in them is a number from the model (`dist/event-art.mjs`). The queue outside the parish hall is the trust meter. The for-sale signs on the ridge road are the families selling. Next candidates: a spring scene for the nutria at the marsh edge, and one for the prologue in place of the plan map.
+Half-Earth puts a dithered photograph on every event. Our version is drawn, not photographed: small pixel scenes in our palette, and every figure in them is a number from the model (`dist/event-art.mjs`). The queue outside the parish hall is the trust meter. The for-sale signs on the ridge road are the families selling. Spring's charter screen shows the marsh edge with one nutria per occupied tile, and the prologue shows Ida at night: lit houses behind the levee, water in the houses outside it, one house per five households in the winter test.

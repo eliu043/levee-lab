@@ -52,9 +52,7 @@
 <header class="topbar" aria-label="Your charter and the year">
 <section class="hud-you" aria-label="Your charter">
 <div id="roleSummary"></div>
-<div id="restorationFinder" hidden><button id="findRestoration">Find restoration site</button><button id="hideRestoration" hidden>Hide sites</button>
-<p id="restorationStatus" role="status" hidden></p><div id="restorationKey" hidden><span><b class="site-plus">+</b> Projected to count</span><span><b class="site-zero">□</b> Eligible · no credit</span></div></div>
-<div class="hud-kit resources"><span class="effort-resource"><small>EFFORT</small><strong id="effort"></strong><span id="effortMeter" class="effort-meter" role="progressbar" aria-label="Available effort" aria-valuemin="0" aria-valuemax="24" aria-valuenow="24"><span id="effortBar"></span></span><small id="effortRecovery">Recovering over time</small></span><span class="funds-resource"><small>FUNDS</small><strong id="funds"></strong><button id="fundingButton" type="button">Grants</button></span><span class="season-resource"><small>SEASON</small><strong id="season"></strong></span></div>
+<div class="hud-kit resources hud-group" aria-label="What you can spend"><span class="effort-resource"><small>EFFORT</small><strong id="effort"></strong><span id="effortMeter" class="effort-meter" role="progressbar" aria-label="Available effort" aria-valuemin="0" aria-valuemax="24" aria-valuenow="24"><span id="effortBar"></span></span><small id="effortRecovery">Recovering over time</small></span><span class="funds-resource"><small>FUNDS</small><strong id="funds"></strong><button id="fundingButton" type="button">Grants</button></span><span class="season-resource"><small>SEASON</small><strong id="season"></strong></span></div>
 <div class="visually-hidden"><p id="charterGoal"></p><div class="progress-track"><div id="goalBar"></div></div><div id="goalCount"></div></div>
 </section>
 <section class="hud-calendar" aria-label="The scenario year">
@@ -65,9 +63,9 @@
 <div class="hud-menu-buttons"><button id="openJournal">Journal</button><button data-proxy="#openArchive">Map archive</button><button data-proxy="#rulesButton">Field guide</button><button id="newIsland">New run</button></div>
 </div></details></nav>
 </header>
-<div class="hud view-bar" aria-label="View"><div class="view-switch" role="group" aria-label="Map view"><button id="viewPlan" aria-pressed="true">Plan</button><button id="viewAxon" aria-pressed="false">Axon</button></div><div class="axon-modes" role="group" aria-label="Water drawn in the axon" hidden><button data-axon="now" aria-pressed="true" title="The water this season">This season</button><button data-axon="winter" aria-pressed="false" title="The winter high-water test">Winter test</button><button data-axon="future" aria-pressed="false" title="The winter test on the map 30 years out">In 30 yrs</button></div><p id="viewCaption" class="view-caption" aria-live="polite"></p></div>
-<aside id="rail" class="rail" aria-label="This season, the water path and six readings">
-<section class="hud-radio forecast-panel rail-pane" aria-labelledby="forecastName">
+<div class="hud view-bar" aria-label="View"><label class="lens-pick"><span class="visually-hidden">Map lens</span><select id="lens" aria-label="Map lens"><option value="land">Landscape</option><option value="ecology">Ecology</option><option value="sediment">Sediment</option><optgroup label="Readings"><option value="depth">Winter water depth</option><option value="salt">Salt</option><option value="marsh">Marsh slowing water</option><option value="species">Species</option><option value="homes">Homes in winter water</option><option value="future">Marsh in 30 years</option></optgroup></select></label><div class="axon-modes" role="group" aria-label="Water drawn in the axon"><button data-axon="now" aria-pressed="true" title="The water this season">This season</button><button data-axon="winter" aria-pressed="false" title="The winter high-water test">Winter test</button><button data-axon="future" aria-pressed="false" title="The winter test on the map 30 years out">In 30 yrs</button></div><p id="viewCaption" class="view-caption" aria-live="polite"></p></div><div id="lensLegend" class="hud lens-legend" aria-live="polite"></div>
+<aside id="rail" class="rail" aria-label="Results"><div class="rail-tabs" role="tablist" aria-label="Results"><button role="tab" id="tabSeason" data-tab="season" aria-selected="true">This season</button><button role="tab" id="tabReadings" data-tab="readings" aria-selected="false">Readings</button></div>
+<section class="hud-radio forecast-panel rail-pane" data-pane="season" aria-labelledby="forecastName">
 <p id="reviewCountdown" class="eyebrow">THIS SEASON</p>
 <h2 id="forecastName"></h2><p id="forecastText"></p><p id="forecastStakes"></p>
 <div class="forecast-actions">
@@ -81,21 +79,22 @@
 <details id="housingNotice" class="housing-notice" hidden><summary id="housingText">Planned housing</summary><button id="locateHousing">Find housing parcel</button><button id="previewHousing">Preview housing</button></details>
 <div class="forecast-time"><span id="eventTime"></span><div class="season-track" aria-hidden="true"><div id="seasonProgress"></div></div></div>
 </section>
-<section id="sectionStrip" class="section-strip rail-pane" aria-labelledby="sectionTitle"><header><b id="sectionTitle"></b><span class="section-key"><i class="k-today"></i>today<i class="k-nomarsh"></i>no marsh<i class="k-future"></i>30 yrs<i class="k-after" id="sectionAfterKey" hidden></i><span id="sectionAfterLabel" hidden>after</span></span></header><div class="section-body"><canvas id="sectionCanvas" aria-hidden="true"></canvas><div id="sectionNote" aria-live="polite"></div></div></section>
-<section class="rail-pane rail-readings" aria-labelledby="readingsTitle"><header><h3 id="readingsTitle">Six readings of the same ground</h3><span class="plate-cap" id="readingsCap">Click one to draw it on the plan</span></header>
+<section id="actPane" class="rail-pane act-pane" data-pane="season" aria-labelledby="actTitle"><header><h3 id="actTitle">Where to act</h3></header><div class="act-body"><button id="showEligible" aria-pressed="false">Show eligible tiles</button><div id="restorationFinder" hidden><button id="findRestoration">Find restoration site</button><button id="hideRestoration" hidden>Hide sites</button>
+<p id="restorationStatus" role="status" hidden></p><div id="restorationKey" hidden><span><b class="site-plus">+</b> Projected to count</span><span><b class="site-zero">□</b> Eligible · no credit</span></div></div></div></section>
+<section id="sectionStrip" class="section-strip rail-pane" data-pane="season" aria-labelledby="sectionTitle"><header><b id="sectionTitle"></b><span class="section-key"><i class="k-today"></i>today<i class="k-nomarsh"></i>no marsh<i class="k-future"></i>30 yrs<i class="k-after" id="sectionAfterKey" hidden></i><span id="sectionAfterLabel" hidden>after</span></span></header><div class="section-body"><canvas id="sectionCanvas" aria-hidden="true"></canvas><div id="sectionNote" aria-live="polite"></div></div></section>
+<section class="rail-pane rail-readings" data-pane="readings" hidden aria-label="Readings"><p class="plate-cap" id="readingsCap"></p>
 <div id="stats" class="hud-scores" aria-label="Landscape indices" aria-live="polite"></div>
 <div id="readings" class="readings" role="group" aria-label="Readings"></div></section>
 </aside>
 <div class="hud hud-tools map-toolbar" aria-label="Map tools">
-<div class="hud-tool-row"><details id="mapLayers" class="map-layers"><summary>Map layers</summary><div class="layers-panel"><div class="layer-switch" aria-label="Map layer"><button data-layer="land" aria-pressed="true">Landscape</button><button data-layer="salt" aria-pressed="false">Salinity</button><button data-layer="ecology" aria-pressed="false">Ecology</button><button data-layer="sediment" aria-pressed="false">Sediment</button></div>
+<div class="hud-tool-row"><details id="mapLayers" class="map-layers"><summary>Key</summary><div class="layers-panel">
 
 <label class="risk-toggle"><input id="showRisk" type="checkbox" checked> Show flood risk</label>
 <div id="ecologyControls" class="ecology-controls" hidden><label>Habitat <select id="ecologySpecies" aria-label="Ecology species"></select></label><select id="protectionEvent" aria-label="Marsh protection event" hidden><option value="forecast">Next forecast</option><option value="winter">Winter high-water test</option><option value="rain">Heavy rain test</option><option value="extreme">Extreme water test</option></select><span id="ecologySummary"></span><button id="findFeeding">Find feeding area</button><button id="ecologyHelp">Rules</button></div>
 <section id="wildlifePanel" class="wildlife-panel" aria-label="Suitable wildlife habitat" hidden><div class="habitat-heading"><b>Wildlife habitat</b><small id="foodWebCount">Suitable tiles</small></div><div id="wildlife"></div></section>
 <button id="openMapKey">Map key &amp; sources</button></div></details>
-<button id="showEligible" aria-pressed="false">Show eligible tiles</button>
-<div class="zoom-controls" role="group" aria-label="Map zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><span id="zoomLabel" aria-live="polite">Fit</span><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit</button></div>
-<button id="undo" disabled>↶ Undo</button></div>
+<div class="rotate-controls" role="group" aria-label="Turn the axon"><button id="rotateLeft" aria-label="Turn left" title="Turn left">⟲</button><button id="rotateRight" aria-label="Turn right" title="Turn right">⟳</button></div><div class="zoom-controls" role="group" aria-label="Map zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><span id="zoomLabel" aria-live="polite">Fit</span><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit</button></div>
+<button id="undo" disabled>↶ Undo</button><div class="view-switch" role="group" aria-label="Map view"><button id="viewAxon" aria-pressed="true">Axon</button><button id="viewPlan" aria-pressed="false">Plan</button></div></div>
 </div>
 
 

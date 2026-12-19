@@ -178,3 +178,20 @@ Each group holds 0–10 and begins at 6. The parish appoints someone else when t
 - No dominant strategy. Scripted playthroughs (all levees, all marsh, diversion first, do nothing) are run as tests; if one always wins, the rules are wrong.
 - Show consequences where they happen, on the map, not in a lecture.
 - Every new rule gets a test and an honest source note.
+
+## Pass 9 · One map, one lens
+
+Modelled on a classmate's housing simulator: each part of the screen has one job, and the map is an axon you can turn.
+
+- **Axon first.** The game opens in the axon. It turns in quarter steps (⟲ ⟳); the drawing works on a screen grid and looks every tile up through the turn, so picking, the tile card and the selection follow it. Plan is the second view, for placing precisely.
+- **One lens for both views.** A single dropdown replaces the Map layers buttons and the six reading mini-maps: Landscape, Ecology, Sediment, and the six readings. In the axon a reading recolours the ground; its legend sits under the lens. Salinity was dropped because it duplicated the Salt reading.
+- **Flood depth as a volume.** Under the Winter water depth lens every wet tile becomes a block of water, coloured on a log ramp (after sponge-city's depth scale) so a few centimetres still show, with the steps between water levels drawn.
+- **Homes are white gables coloured by risk:** red if the winter water reaches them this year, pink within 30 years, grey if dry for 30 years.
+- **The rail is two tabs:** This season (the event and the water path) and Readings (the three indices and one row per reading; choosing a row sets the lens).
+- **Corner cluster:** turn, zoom, fit, undo and Axon/Plan sit together bottom-right.
+
+The map keeps its width: no left column. Instead the top bar and the season tab were regrouped.
+
+- **Top bar, left to right:** who you are (role); how you are judged (charter, support); what you can spend (effort, funds); the year (the current season named, the others as ticks on one track) and its clock; the menu. Groups are split by a hairline, and every value uses one pattern: small label, number, small note. Support shows three thin bars in the group colours, and turns red when it is close to removal.
+- **Where to act** sits in the This season tab, under the event card: Show eligible tiles for every role, and Find restoration site for the Ecologist, with its status and key. The event card keeps only the event's own action.
+- **The water path** appears only once a tile is selected.

@@ -5,7 +5,7 @@ import {ensureEconomy,applyGrant,grantAvailable,grantProgress,GRANTS} from './ec
 // The map is drawn in the field language (field-view.mjs). To return to the pixel-art map, import these four from './designed-view.mjs' instead.
 import {drawField as drawDesigned,drawFieldSwatch as drawDesignedSwatch,fieldLegendItems as designedLegendItems,accents as designedAccents} from './field-view.mjs';
 import {iconSVG,SPECIES_LABEL,roleIconSVG} from './species-icons.mjs';
-import {drawAxon,axonIndex,axonPoint} from './axon-view.mjs';
+import {drawAxon,axonIndex,axonPoint,HOME_RISK,depthColour} from './axon-view.mjs';
 import {sectionData} from './water-path.mjs';
 import {drawSection,sectionNote} from './section-view.mjs';
 import {designedSignature} from './designed-view.mjs';
@@ -13,7 +13,7 @@ import {READINGS,readings,changedTiles} from './readings.mjs';
 import {drawReading,rampCSS} from './readings-view.mjs';
 // Map view: the plan, or the axon (today, or the projected map 30 years on). The water-path section
 // follows the selected tile in either view.
-let mapView='plan',axonMode='now',sectionCache=null,planReading=null,readingCache=null;
+let mapView='axon',axonMode='now',rotation=0,railTab='season',sectionCache=null,planReading=null,readingCache=null;
 import {levelText,depthText,deeperAt,habitatAt,WIDTH,HEIGHT,SEASONS,TYPES,ROLES,REVIEW_SEASON,WINTER_LEVEL,createPlaceWorld,roleDefinition,stats,roleProgress,fishable,floodOutlook,tileActions,performTileAction,landscapeIndices,decideDataCenter,dataCenterChoices,dataCenterAuthority,proposalOpen,previewChange,restorationOutlook,saltStressLimit,ensureHousingPressure,pendingHousing,sedimentReach,starvedEdge,project,refreshWater,households,householdsIn,inheritWorld,chronicleEntry,absSeason,roleProgressNow,PROJECTION_YEARS,SEA_RISE_PER_STEP,PROJECTION_STEPS} from './island-model.mjs';
 import {storeMap,readMaps} from './scenario-archive.mjs';
 import {familyLabel,blockLabel,STATUS_TEXT,sinceLabel,plural} from './families.mjs';
@@ -142,7 +142,7 @@ function recordImpact(before){
  lastDeltas={};habitatDeltas={};const changes=[],habitatChanges=[];
  for(const [key,label] of Object.entries(labels)){const delta=after[key]-before[key];lastDeltas[key]=delta;if(delta)changes.push(`${label} ${deltaText(delta)}`)}
  for(const [id,,label]of wildlifeInfo){const delta=after[id]-before[id];habitatDeltas[id]=delta;if(delta)habitatChanges.push(`${label.replace('*','')} habitat ${deltaText(delta)}`)}
- flashToast();$('#impactSummary').textContent='Last change: '+([...changes,...(habitatChanges.length?[`Habitat changed for ${habitatChanges.length} species (wildlife counts are under Map layers → Ecology)`]:[])].join(' · ')||'No resource or habitat count changed.');$('#impactSummary').title=[...changes,...habitatChanges].join(' · ');
+ flashToast();$('#impactSummary').textContent='Last change: '+([...changes,...(habitatChanges.length?[`Habitat changed for ${habitatChanges.length} species (choose the Ecology lens to see them)`]:[])].join(' · ')||'No resource or habitat count changed.');$('#impactSummary').title=[...changes,...habitatChanges].join(' · ');
 }
 function draw(){
  if(!world)return;
@@ -158,7 +158,7 @@ function draw(){
   eligibleTiles:showEligible&&!comparison?world.tiles.flatMap((_,i)=>!restorationSites?.has(i)&&tileActions(world,i).length?[i]:[]):[]};
  let axonInfo=null;
  if(mapView==='plan'&&planReading){const rd=readingState();drawReading(ctx,rd.shown,rd.data,planReading,canvas.width,canvas.height,{large:true,selected,changed:rd.changed?.[planReading],eligibleTiles:options.eligibleTiles})}
- else if(mapView==='axon')axonInfo=drawAxon(ctx,world,canvas.width,canvas.height,{...options,mode:axonMode,caption:false});
+ else if(mapView==='axon'){const rd=planReading?readingState():null;axonInfo=drawAxon(ctx,world,canvas.width,canvas.height,{...options,mode:axonMode,caption:false,rotation,lens:planReading?{key:planReading,values:rd.data.values[planReading],ramp:READINGS.find(r=>r.key===planReading).ramp}:null})}
  else drawDesigned(ctx,world,canvas.width,canvas.height,options);
  renderSection();
  renderRail();renderViewCaption(axonInfo);
@@ -166,7 +166,7 @@ function draw(){
  if(backdrop)backdrop.drawImage(canvas,0,0,backdrop.canvas.width,backdrop.canvas.height);
 }
 function tilePoint(i){
- if(mapView==='axon')return axonPoint(world,i,canvas.width,canvas.height);
+ if(mapView==='axon')return axonPoint(world,i,canvas.width,canvas.height,rotation);
  const t=world.tiles[i];
  return {x:(t.x+.5)*canvas.width/WIDTH,y:(t.y+.5)*canvas.height/HEIGHT};
 }
@@ -594,7 +594,7 @@ function render(){
  if(!world)return;document.body.classList.add('playing');document.body.classList.remove('title-screen');
  const r=roleDefinition(world.role),s=stats(world),indices=landscapeIndices(world,s),progress=roleProgress(world,s,indices);
  $('#setup').hidden=true;$('#play').hidden=false;$('.title-row').hidden=true;
- $('#roleSummary').innerHTML=`<span class="role-emoji">${roleIconSVG(world.role,{size:26})||r.emoji}</span><span><b>${r.name}</b><span class="premise">${escape(premise(world.role))}</span></span><span class="charter-chip${progress>=r.target?' met':''}" title="Charter progress, judged ${PROJECTION_YEARS} years after the review. Today’s map: ${Math.max(0,roleProgressNow(world,s,indices))}.">${Math.max(0,progress)}<span class="of"> / ${r.target}</span><span class="when">in ${PROJECTION_YEARS} yrs</span></span>${supportChip()}`;
+ $('#roleSummary').innerHTML=`<span class="role-emoji">${roleIconSVG(world.role,{size:26})||r.emoji}</span><span><b>${r.name}</b><span class="premise">${escape(premise(world.role))}</span></span><span class="hud-group judged" aria-label="How you are judged"><span class="metric charter${progress>=r.target?' met':''}" title="Charter progress, judged ${PROJECTION_YEARS} years after the review. Today’s map: ${Math.max(0,roleProgressNow(world,s,indices))}."><small>CHARTER</small><strong>${Math.max(0,progress)}<span class="of">/${r.target}</span></strong><small class="sub">in ${PROJECTION_YEARS} yrs</small></span>${supportChip()}</span>`;
  renderRestorationFinder();
  $('#effort').textContent=`${world.effort} / ${effortCapacity(world)}`;$('#funds').textContent=world.funds;$('#season').textContent=seasonName(world);
  $('#islandLabel').textContent=`NOAA ${world.geography.coverYear} / CENSUS ${world.geography.waterVintage} · EVENT SEED ${world.seed}`;$('#islandName').textContent=islandName(world);$('#placeCoordinates').textContent=`${world.geography.bbox[1].toFixed(3)}–${world.geography.bbox[3].toFixed(3)}°N · ${Math.abs(world.geography.bbox[2]).toFixed(3)}–${Math.abs(world.geography.bbox[0]).toFixed(3)}°W · ~${world.geography.cellSizeMeters[0]} m tiles`;
@@ -657,8 +657,9 @@ function supportChip(){
  if(!world?.scenario)return '';
  const sup=ensureSupport(world),total=supportTotal(world);
  const title=`${supportSentence(world)} ${GROUPS.map(g=>groupSentence(world,g.id)).join(' ')} If your support falls to ${REMOVED_AT}, the parish will appoint someone else.`;
- const meters=GROUPS.map(g=>{const v=sup.groups[g.id];return `<span class="support-group ${g.id}${v<=2?' low':''}"><span class="support-name">${escape(g.short)}</span><span class="trust-squares" aria-hidden="true">${Array.from({length:GROUP_MAX},(_,i)=>`<i${i<v?' class="on"':''}></i>`).join('')}</span></span>`}).join('');
- return `<span class="trust-chip support-chip${total<=REMOVED_AT+3?' low':''}${sup.removed?' gone':''}" title="${escape(title)}"><span class="trust-label">SUPPORT</span><span class="support-groups">${meters}</span><b>${total}</b></span>`;
+// One bar per group, in the group's colour; the sentences are in the title.
+ const bars=GROUPS.map(g=>{const v=sup.groups[g.id];return `<span class="support-bar ${g.id}${v<=2?' low':''}"><i style="width:${v/GROUP_MAX*100}%"></i></span>`}).join('');
+ return `<span class="metric support${total<=REMOVED_AT+3?' low':''}${sup.removed?' gone':''}" title="${escape(title)}"><small>SUPPORT</small><strong>${total}<span class="of">/${SUPPORT_MAX}</span></strong><span class="support-bars" aria-hidden="true">${bars}</span></span>`;
 }
 function setRunning(value){if(value)closePreview();running=Boolean(value&&world&&!$('#play').hidden&&!world.support?.removed);lastTick=performance.now();if(world)renderClock();if(!running&&world)save()}
 function openDialog(id){setRunning(false);$(id).showModal()}
@@ -874,7 +875,7 @@ function renderEcology(){
  $('#findFeeding').textContent=ecologySpecies==='protection'?'Find buffered tile':'Find feeding area';$('#findFeeding').disabled=ecologySpecies==='protection'?protectionPreview.protectedTiles.length===0:ecology.feedingCount===0;
 }
 function syncLayerButtons(){
- document.querySelectorAll('[data-layer]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.layer===layer)));
+ const lens=$('#lens');if(lens)lens.value=planReading??layer;
 }
 function chooseEcology(species='foodweb'){
  layer='ecology';ecologySpecies=species;syncLayerButtons();render();
@@ -1011,9 +1012,10 @@ function setMapView(view){
 // The axon draws this season's water unless asked for the winter test or the map 30 years out.
 function setAxonMode(mode){axonMode=mode;syncAxonButtons();draw()}
 function syncAxonButtons(){
- $('.axon-modes').hidden=mapView!=='axon';
+ $('.axon-modes').hidden=mapView!=='axon';$('.rotate-controls').hidden=mapView!=='axon';
  document.querySelectorAll('[data-axon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.axon===axonMode)));
 }
+document.body.classList.add('axon-view');syncAxonButtons();syncRailTabs();
 $('#viewPlan').onclick=()=>setMapView('plan');
 $('#viewAxon').onclick=()=>setMapView('axon');
 document.querySelectorAll('[data-axon]').forEach(b=>b.onclick=()=>setAxonMode(b.dataset.axon));
@@ -1029,15 +1031,28 @@ function readingState(){
 }
 function buildReadings(){
  const node=$('#readings');if(node.childElementCount)return;
- node.innerHTML=READINGS.map(r=>`<button class="reading" data-reading="${r.key}" aria-pressed="false" title="${r.about}"><span class="reading-name">${r.name}</span><b class="reading-total"></b><canvas width="${WIDTH*4}" height="${HEIGHT*4}" aria-hidden="true"></canvas><span class="reading-ramp" style="background:${rampCSS(r.key)}"></span><span class="reading-ends"><span>${r.ends[0]}</span><span>${r.ends[1]}</span></span></button>`).join('');
- node.querySelectorAll('[data-reading]').forEach(b=>b.onclick=()=>{planReading=planReading===b.dataset.reading?null:b.dataset.reading;if(planReading&&mapView==='axon')setMapView('plan');else draw()});
+ node.innerHTML=READINGS.map(r=>`<button class="reading" data-reading="${r.key}" aria-pressed="false" title="${r.about}"><span class="reading-name">${r.name}</span><span class="reading-ramp" style="background:${rampCSS(r.key)}"></span><b class="reading-total"></b></button>`).join('');
+ node.querySelectorAll('[data-reading]').forEach(b=>b.onclick=()=>setLens(planReading===b.dataset.reading?'land':b.dataset.reading));
 }
 // The caption over the main view: what it shows.
 function renderViewCaption(info){
  const c=$('#viewCaption'),on=READINGS.find(r=>r.key===planReading);
- if(info){c.innerHTML=`<b>${info.title}</b> <span class="threat">${info.households} household${info.households===1?'':'s'} in the water</span>`;return}
- if(on){c.innerHTML=`<b>${on.name}</b> <span>${on.about}</span>`;return}
- const level=world.forecast?.level;c.innerHTML=Number.isFinite(level)?`<b>This season</b> <span>water at ${levelText(level)}</span>`:'';
+ if(info)c.innerHTML=`<b>${info.title}</b> <span class="threat">${info.households} household${info.households===1?'':'s'} in the water</span>`;
+ else if(on)c.innerHTML=`<b>${on.name}</b>`;
+ else{const level=world.forecast?.level;c.innerHTML=Number.isFinite(level)?`<b>This season</b> <span>water at ${levelText(level)}</span>`:''}
+ renderLensLegend(on);
+}
+// The legend in the map's corner follows the lens: a ramp for a reading, the home key in the axon.
+function renderLensLegend(on){
+ const node=$('#lensLegend'),axon=mapView==='axon';
+ const homes=axon?`<span class="lens-homes"><i style="background:${HOME_RISK.now}"></i>Wet this winter<i style="background:${HOME_RISK.later}"></i>Wet within 30 years<i style="background:${HOME_RISK.dry}"></i>Dry for 30 years</span>`:'';
+ if(on){
+  const ramp=axon&&on.key==='depth'?`linear-gradient(90deg,${[0,.05,.15,.35,.7,1.5].map(depthColour).join(',')})`:rampCSS(on.key);
+  const ends=axon&&on.key==='depth'?['0 m','1.5 m deep']:on.ends;
+  node.innerHTML=`<span class="lens-ramp"><span>${ends[0]}</span><i style="background:${ramp}"></i><span>${ends[1]}</span></span>${on.key==='depth'||on.key==='homes'?homes:''}`;return}
+ if(layer==='sediment'){node.innerHTML='<span class="lens-homes"><i style="background:#a8641e"></i>Marsh the river’s sediment reaches</span>';return}
+ if(layer==='ecology'){node.innerHTML='<span class="lens-homes"><i style="background:#24877d"></i>Suitable habitat<i style="background:#b27b25"></i>Bird feeding area</span>';return}
+ node.innerHTML=homes;
 }
 function renderRail(){
  if(!world)return;buildReadings();
@@ -1045,16 +1060,16 @@ function renderRail(){
  // D · six readings, each drawn small; the one on the plan is pressed.
  for(const r of READINGS){
   const b=$(`[data-reading="${r.key}"]`),c=b.querySelector('canvas'),before=rd.now.totals[r.key],after=rd.after?.totals[r.key];
-  drawReading(c.getContext('2d'),shown,rd.data,r.key,c.width,c.height,{selected,changed:rd.changed?.[r.key]});
+  if(c)drawReading(c.getContext('2d'),shown,rd.data,r.key,c.width,c.height,{selected,changed:rd.changed?.[r.key]});
   b.setAttribute('aria-pressed',String(planReading===r.key));
   b.querySelector('.reading-total').textContent=rd.after&&after!==before?`${r.total(before)} → ${after}`:r.total(before);
   b.classList.toggle('moved',Boolean(rd.after&&rd.changed[r.key].length));
  }
  const on=READINGS.find(r=>r.key===planReading);
- $('#readingsCap').textContent=on?`On the plan: ${on.name.toLowerCase()} · click it again for the map`:rd.after?'Outlined: what this change moves':'Click one to draw it on the plan';
+ $('#readingsCap').textContent=rd.after?'Totals before → after the change you are previewing.':'Each reading counts one thing across the map. Choose one to draw it.';
 }
 function renderSection(){
- const show=Boolean(world&&selected>=0);
+ const show=Boolean(world&&selected>=0);$('#sectionStrip').classList.toggle('idle',!show);
  if(!show){if(world){$('#sectionTitle').textContent='Water path';$('#sectionAfterKey').hidden=$('#sectionAfterLabel').hidden=true;
   const c=$('#sectionCanvas');c.getContext('2d').clearRect(0,0,c.width,c.height);
   $('#sectionNote').innerHTML='<p>Select a tile on the plan or the axon to draw how the winter high water reaches it.</p>'}return}
@@ -1073,7 +1088,19 @@ $('#fitMap').onclick=()=>{zoom=1;updateView()};
 window.addEventListener('resize',()=>{if(world)updateView()});
 
 
-document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;planReading=null;syncLayerButtons();render()});
+// One lens for both views: the landscape, ecology or sediment layer, or one of the six readings.
+function setLens(key){
+ if(READINGS.some(r=>r.key===key)){planReading=key;layer='land'}else{planReading=null;layer=key==='salt'?'land':key}
+ syncLayerButtons();render();
+}
+$('#lens').onchange=e=>setLens(e.target.value);
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{railTab=b.dataset.tab;syncRailTabs()});
+function syncRailTabs(){
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===railTab)));
+ document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==railTab);
+}
+const turnBy=d=>{rotation=(rotation+d+4)%4;draw();positionTileMenu()};
+$('#rotateLeft').onclick=()=>turnBy(-1);$('#rotateRight').onclick=()=>turnBy(1);
 $('#reroll').onclick=()=>{$('#seed').value='events-'+Math.floor(Math.random()*999999).toString(36);renderSetup()};
 $('#seed').onchange=()=>renderSetup();
 $('#start').onclick=async()=>{

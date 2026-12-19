@@ -711,3 +711,74 @@ body.playing dialog.story-prologue .story-art{width:calc(100% + 68px);margin:-34
 .support-chip.low{border-color:#e2533d}
 .review-trust ul{margin:6px 0 0;padding-left:18px}
 .review-trust li{margin:3px 0}
+
+/* Pass 9 · one map, one lens. The lens and the time sit top-left of the map, the legend for the
+   lens bottom-left, and the turning, zoom and plan/axon switch together bottom-right. The rail is
+   two tabs: this season (with the water path) and the readings, one row each. */
+body.playing #play.world{
+ .lens-pick select{font:600 11px/1 "Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1f2a5c;background:#fff;border:1.5px solid #1f2a5c;border-radius:0;padding:5px 24px 5px 8px;min-width:170px}
+ .view-bar .axon-modes{margin-left:0}
+ .view-bar button{white-space:nowrap}
+ .lens-legend{position:absolute;left:12px;top:calc(var(--top) + 66px);z-index:6;display:flex;flex-direction:column;gap:5px;padding:6px 9px;font:500 10.5px/1.2 "Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#23262e;background:#fffdf6;border:1.5px solid #1f2a5c}
+ .lens-legend:empty{display:none}
+ .lens-ramp{display:flex;align-items:center;gap:6px;color:#6b6a64}
+ .lens-ramp i{display:block;width:140px;height:8px;border:1px solid #1f2a5c33}
+ .lens-homes{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+ .lens-homes i{display:inline-block;width:10px;height:10px;border:1px solid #1f2a5c88;margin-left:6px}
+ .lens-homes i:first-child{margin-left:0}
+ .hud-tool-row .view-switch{display:flex}
+ .rotate-controls{display:flex;gap:2px}
+ .rotate-controls[hidden]{display:none}
+ .rotate-controls button{padding:4px 8px;font-size:13px;line-height:1}
+ .rail-tabs{display:flex;flex:0 0 auto;border-bottom:1.5px solid #1f2a5c;background:#fff}
+ .rail-tabs button{flex:1;border:0;border-radius:0;background:#fff;color:#6b6a64;font:600 11px/1 "Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 8px;min-height:0;box-shadow:none}
+ .rail-tabs button[aria-selected=true]{background:#1f2a5c;color:#fff}
+ .rail-pane[hidden]{display:none}
+ .rail-readings>.plate-cap{white-space:normal;margin:0;padding:8px 12px;font-size:11px;color:#6b6a64;border-bottom:1px solid #dcd8cc}
+ .readings{display:flex;flex-direction:column;gap:0;padding:0}
+ .reading{display:grid;grid-template-columns:1fr 46px auto;align-items:center;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid #ebe8df;background:#fff;box-shadow:none}
+ .reading[aria-pressed=true]{background:#fffbe8;box-shadow:inset 3px 0 0 #ffcf3f;border-bottom-color:#ebe8df}
+ .reading-name{grid-column:auto;font-size:11.5px;letter-spacing:0;text-transform:none;color:#23262e;font-weight:500}
+ .reading-ramp{grid-column:auto;height:6px;margin:0}
+ .reading-total{grid-column:auto;font-size:11.5px;text-align:right}
+}
+
+/* Pass 9b · the top bar reads as three groups, each value in one pattern (small label, number,
+   small note): who you are; how you are judged (charter, support); what you can spend (effort,
+   funds); then the year and its clock. Finding where to act lives with this season's event. */
+body.playing #play.world{
+ .hud-group{display:flex;align-items:center;gap:16px;padding-left:16px;border-left:1px solid #dcd8cc}
+ #roleSummary{display:flex;align-items:center;gap:12px}
+ #roleSummary .premise{display:none}
+ .metric{display:grid;gap:1px;line-height:1;color:#23262e}
+ #roleSummary .metric small{display:block}
+ .metric small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#8b8a83;font-weight:600}
+ .metric small.sub{letter-spacing:.04em;text-transform:none;font-weight:500}
+ .metric strong{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+ .metric .of{font-size:11px;color:#8b8a83;font-weight:500;margin-left:1px}
+ .metric.charter.met strong{color:#1f8a3a}
+ .metric.support.low strong{color:#e8364a}
+ .metric.support.gone strong{text-decoration:line-through}
+ .support-bars{display:grid;gap:2px;width:56px;margin-top:2px}
+ .support-bar{display:block;height:3px;background:#ebe8df}
+ .support-bar i{display:block;height:100%}
+ .support-bar.families i{background:#e2533d}.support-bar.fishers i{background:#2d6a86}.support-bar.taxbase i{background:#c79a1e}
+ .hud-you{border-right:0}
+ .hud-kit.hud-group{gap:16px}
+ /* The year: the season now is named; the others are short ticks on the same track. */
+ .hud-calendar .almanac{display:flex;gap:3px;min-width:150px}
+ .almanac li{flex:0 0 16px}
+ .almanac li:not(.now) b,.almanac li:not(.now) small{visibility:hidden;width:0}
+ .almanac li.now{flex:1 1 auto;min-width:110px}
+ .almanac li.now small{display:block}
+ /* Where to act: under the event, above the water path. */
+ .act-pane .act-body{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 10px}
+ .act-pane button{font-size:11.5px;padding:6px 10px;min-height:0}
+ .act-pane #restorationFinder{display:contents}
+ .act-pane #restorationFinder[hidden]{display:none}
+ .act-pane #restorationStatus{display:block;flex-basis:100%;margin:2px 0 0;font-size:11px;color:#6b6a64}
+ .act-pane #restorationKey{display:flex;gap:10px;flex-basis:100%;font-size:10.5px;color:#6b6a64}
+ .act-pane #restorationStatus[hidden],.act-pane #restorationKey[hidden]{display:none}
+ .section-strip.idle{display:none}
+ .hud-toast{width:min(520px,calc(100vw - var(--rail) - 48px));min-width:0}
+}

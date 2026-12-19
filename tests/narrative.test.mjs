@@ -11,11 +11,11 @@ test('the prologue states the line with the model’s own numbers',()=>{
  const w=world('planner'),p=prologue(w),out=outsideTheLine(w);
  assert.ok(out.households>0,'some households stand outside the federal levee');
  assert.ok(p.lines.length>=5&&p.lines.length<=8);
- assert.ok(p.lines.some(l=>/stop trusting you/.test(l)));
+ assert.ok(p.lines.some(l=>/no longer stand behind your work/.test(l)));
  assert.ok(p.lines.some(l=>l.includes(`${out.households} households`)));
  assert.ok(p.lines.some(l=>l.includes(`${stats(w).marsh} tiles of marsh`)));
  assert.match(p.lines.join(' '),/resiliency planner/);
- for(const l of p.lines)assert.ok(l.length<200,`one short sentence or two per line: ${l}`);
+ for(const l of p.lines)assert.ok(l.length<220,`one or two full sentences per line: ${l}`);
  // The baseline is recorded once and not moved by later seasons.
  const start={...storyStart(w)};advanceSeason(w);assert.deepEqual(storyStart(w),start);
 });
@@ -28,9 +28,9 @@ test('each season opens with a card in plain sentences that counts down to the h
   assert.equal(c.lines.length,6);
   assert.match(c.title,/^(Summer|Autumn|Winter) · Year 1$/);
   const left=REVIEW_SEASON-s;
-  assert.match(c.lines.at(-1),left===1?/^One season until the parish hears you\.$/:new RegExp(`^${left} seasons until`));
-  assert.match(c.lines[3],/^The families outside the line .*trust \d+ of 10/);
-  assert.match(c.lines[4],/^Your charter stands at \d+ of 10, counted 30 years out\.$/);
+  assert.match(c.lines.at(-1),left===1?/^The parish will hear your work at the end of this season\.$/:new RegExp(`^The parish will hear your work in ${left} seasons\.$`));
+  assert.match(c.lines[3],/^The families outside the line .*their trust stands at \d+ of 10\./);
+  assert.match(c.lines[4],/^Counted 30 years ahead, your charter stands at \d+ of 10\.$/);
   for(const l of c.lines)assert.doesNotMatch(l,/undefined|NaN/);
  }
  assert.deepEqual(seen,['The developed edge','The ridge road, outside the line','The parish hall']);
@@ -51,15 +51,15 @@ test('after the winter water, a family speaks, and it is one the season actually
 
 test('the Ecologist is told, from the model, that the marsh they plant reaches no one’s water',()=>{
  const w=world('ecologist');storyStart(w);
- assert.match(prologue(w).lines.join(' '),/will judge you anyway/);
- assert.equal(ecologistReach(w),'Nothing in your charter reaches the families’ water this year.');
+ assert.match(prologue(w).lines.join(' '),/measure you by the water at their own doors/);
+ assert.equal(ecologistReach(w),'Nothing in your charter changes how high the water rises at the families’ homes this year.');
  // Restore every site on the preserve (most lay mud that becomes marsh later): the surge still reaches every home by another path.
  const sites=w.tiles.flatMap((t,i)=>tileActions(w,i).some(a=>a.id==='restore')?[i]:[]);
  w.effort=9999;w.funds=9999;for(const i of sites)performTileAction(w,'restore',i);
  const helped=marshHelped(w);
  assert.ok(helped.planted>=3);assert.deepEqual(helped.homes,[]);
- assert.match(ecologistReach(w),/^The \d+ tiles of marsh you planted lower no one’s water this year/);
+ assert.match(ecologistReach(w),/^The \d+ tiles of marsh you planted do not lower the water at any home this year/);
  advanceSeason(w);const c=seasonCard(w);
  assert.equal(c.lines.length,7);assert.ok(c.lines.includes(ecologistReach(w)));
- assert.equal(seasonCard(Object.assign(world('planner'),{})).lines.some(l=>/you planted|your charter reaches/.test(l)),false);
+ assert.equal(seasonCard(Object.assign(world('planner'),{})).lines.some(l=>/you planted|Nothing in your charter/.test(l)),false);
 });

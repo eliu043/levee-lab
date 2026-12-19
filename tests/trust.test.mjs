@@ -23,7 +23,7 @@ test('trust moves only for what happened that season, and says why',()=>{
  advanceSeason(w);const winter=ensureTrust(w).history.at(-1);
  assert.ok(winter.to<winter.from);
  assert.ok(winter.reasons.some(r=>r.d<0&&/families flooded/.test(r.why)));
- assert.match(trustSentence(w),/^The families outside the line .+: trust \d+ of 10 \(down \d: .*families flooded.*\)\.$/);
+ assert.match(trustSentence(w),/^The families outside the line .+, and their trust stands at \d+ of 10\. It fell by \d this season, because .*families flooded.*\.$/);
 });
 
 test('repairing flooded homes and offering buyouts earns trust back',()=>{
@@ -53,7 +53,7 @@ test('your own fill that deepens the neighbours’ water costs trust; outside ap
  // The Ecologist cannot stop the data center; its pad deepening a street is named but not held against them.
  const e=world('ecologist','egret-7');toWinter(e);
  const winter=ensureTrust(e).history.at(-1).reasons;
- assert.ok(winter.some(r=>r.d===0&&/approved over your head/.test(r.why)));
+ assert.ok(winter.some(r=>r.d===0&&/approved outside your authority/.test(r.why)));
  assert.ok(!winter.some(r=>/^fill made/.test(r.why)));
 });
 
@@ -62,7 +62,7 @@ test('trust at zero removes you, and nothing moves it after that',()=>{
  const t=ensureTrust(w);
  assert.equal(t.value,0);assert.ok(t.removed);assert.ok(t.removed.reasons.length);
  const n=t.history.length;advanceSeason(w);assert.equal(t.history.length,n);
- assert.match(trustSentence(w),/have given up on you/);
+ assert.match(trustSentence(w),/have withdrawn their support/);
 });
 
 test('the next appointee inherits some of the distrust, never a removal',()=>{

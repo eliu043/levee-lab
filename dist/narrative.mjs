@@ -20,27 +20,27 @@ export function storyStart(w){
 }
 
 const ROLE_LINE={
- ecologist:'You are the parish’s restoration ecologist, for one year. Your work is the marsh; the families outside the line will judge you anyway.',
- planner:'You are the parish’s resiliency planner, for one year.',
- developer:'You build homes here. You have one year to show the parish it can still be done.'
+ ecologist:'You are the parish’s restoration ecologist, appointed for one year. Your work is the marsh, although the families outside the line will measure you by the water at their own doors.',
+ planner:'You are the parish’s resiliency planner, appointed for one year to decide where the water may go and who it may reach.',
+ developer:'You build homes in the parish. You have one year to show that new houses can still stand on this ground.'
 };
 
 export function prologue(w){
  const start=storyStart(w);
  const outside=start.households
-  ?`Inside the line, homes stay dry in a hard winter. Outside it, on the old ridges of Crown Point and Barataria, ${plain(start.households,'household')} would stand in the water.`
-  :'Inside the line, homes stay dry in a hard winter. Outside it, on the old ridges of Crown Point and Barataria, the water reaches the steps.';
+  ?`Inside the line, homes stay dry through a hard winter. Outside it, on the old natural ridges of Crown Point and Barataria, ${plain(start.households,'household')} would stand in the water.`
+  :'Inside the line, homes stay dry through a hard winter. Outside it, on the old natural ridges of Crown Point and Barataria, the water reaches the front steps.';
  return {
   title:'The line',
   lines:[
-   'Barataria, Louisiana. South of New Orleans, the land is sinking and the Gulf is coming in.',
-   'After Hurricane Katrina, the Army Corps of Engineers closed a federal levee around the West Bank suburbs.',
-   'In 2021, Hurricane Ida’s surge came over the lower, local levees of Jean Lafitte and Barataria.',
+   'Barataria lies south of New Orleans, where the delta is slowly sinking and the Gulf of Mexico reaches a little further inland every year.',
+   'After Hurricane Katrina, the Army Corps of Engineers closed a continuous federal levee around the suburbs of the West Bank.',
+   'In 2021, the surge of Hurricane Ida overtopped the lower local levees that protect Jean Lafitte and Barataria.',
    outside,
-   `Between those homes and the Gulf, ${plain(start.marsh,'tile')} of marsh slow the water. The marsh is drowning, a few tiles every season, because the levees keep the river’s mud out.`,
+   `Between those homes and the Gulf, ${plain(start.marsh,'tile')} of marsh slow the incoming water. The marsh is drowning a few tiles each season, because the levees that protect the city also keep the river’s sediment from reaching it.`,
    ROLE_LINE[w.role]??'You have one year here.',
-   'The families outside the line will be watching. If they stop trusting you, the parish will replace you.',
-   `In spring the parish will hear you, and judge your work on the map as it will be ${PROJECTION_YEARS} years from now.`
+   'Your appointment rests on the families who live outside the line. If they no longer stand behind your work, the parish will appoint someone else.',
+   `In spring you will present your work to the parish, which will judge it on the map as it will look ${PROJECTION_YEARS} years from now.`
   ],
   note:w.generation>1
    ?`This is run ${w.generation}: the preserve is as run ${w.generation-1} left it. The places and storms are real; the households, numbers and rules are the game’s.`
@@ -55,7 +55,7 @@ const PLACE={
  review:'The parish hall'
 };
 
-// One line from a family, from what happened to them last season. None if nothing did.
+// A short site note on one family's house, from what happened to it last season. None if nothing did.
 const PRIORITY={selling:0,flooded:1,'sold-outside':2};
 export function familyVoice(w){
  const news=[...(w.familyNews??[])].sort((a,b)=>(PRIORITY[a.what]??9)-(PRIORITY[b.what]??9));
@@ -65,13 +65,13 @@ export function familyVoice(w){
   const flood=[...f.history].reverse().find(h=>h.what==='flooded');
   const cause=flood?.cause,last=f.history.at(-1);
   let text;
-  if(n.what==='sold-outside')text='We sold. Somebody from out of town is raising the house for people we’ve never met.';
-  else if(cause?.deeper!=null)text=`The water came in ${depthText(cause.deeper)} higher than it should have. That fill went up next door this year.`;
-  else if(cause)text='Our street never flooded. Then they filled the lot next door.';
-  else if(n.what==='selling'&&last?.why==='unrepaired')text='We waited all season for repairs. Nobody came, so we’re selling.';
-  else if(f.floods>=2)text=`That’s the ${ordinal(f.floods)} time. We can’t keep tearing out the floors.`;
-  else if(n.what==='selling')text='We can’t do another winter like that. The house is for sale.';
-  else text='It came up over the step. We’re waiting on someone to fix the floor.';
+  if(n.what==='sold-outside')text='The family has sold the house. An outside buyer is raising it on new piers, for tenants who have not yet arrived.';
+  else if(cause?.deeper!=null)text=`The water entered the house ${depthText(cause.deeper)} higher than it would have, because the lot next door was raised on fill this year.`;
+  else if(cause)text='This street had not flooded before the lot next door was raised on fill. This winter the water reached the house.';
+  else if(n.what==='selling'&&last?.why==='unrepaired')text='The family waited through the season for repairs that did not come, and the house is now for sale.';
+  else if(f.floods>=2)text=`This is the ${ordinal(f.floods)} time the water has entered the house, and each time the floors have had to be taken up.`;
+  else if(n.what==='selling')text='After a winter like this one, the family has decided not to stay, and the house is for sale.';
+  else text='The water rose over the front step and into the house. The family is waiting for the floor to be repaired.';
   return {text,who};
  }
  return null;
@@ -80,9 +80,9 @@ export function familyVoice(w){
 // For the Ecologist: what the marsh they planted does for the families' water, measured, not assumed.
 export function ecologistReach(w){
  const {planted,homes}=marshHelped(w);
- if(!planted)return 'Nothing in your charter reaches the families’ water this year.';
- if(!homes.length)return `The ${plain(planted,'tile')} of marsh you planted ${planted===1?'lowers':'lower'} no one’s water this year: the surge goes around ${planted===1?'it':'them'}.`;
- return `The marsh you planted lowers the winter water at ${plain(homes.length,'home')}. The families have not noticed yet.`;
+ if(!planted)return 'Nothing in your charter changes how high the water rises at the families’ homes this year.';
+ if(!homes.length)return `The ${plain(planted,'tile')} of marsh you planted ${planted===1?'does':'do'} not lower the water at any home this year, because the surge reaches each house by another path.`;
+ return `The marsh you planted lowers the winter water at ${plain(homes.length,'home')}, although the families may not see the difference yet.`;
 }
 
 // The card that opens a season, in plain sentences. Seasons 1 to REVIEW_SEASON of a scenario run.
@@ -98,11 +98,11 @@ export function seasonCard(w){
   lost>0?`${plain(lost,'marsh tile')} ${lost===1?'has':'have'} drowned ${sinceWhen}.`:lost<0?`The marsh has grown by ${plain(-lost,'tile')} ${sinceWhen}.`:`The marsh has held ${sinceWhen}.`,
   `${now.households?`${plain(now.households,'household')} would stand`:'No household would stand'} in the winter water today${now.households<start.households?`, down from ${start.households}`:now.households>start.households?`, up from ${start.households}`:''}.`,
   [gone?`${plain(gone,'family','families')} ${gone===1?'has':'have'} sold or moved away`:flooded?`${plain(flooded,'family','families')} ${flooded===1?'has':'have'} flooded`:'No family has flooded or left yet',
-   selling?`${selling} ${selling===1?'house is':'houses are'} for sale`:gone||!flooded?'':'none has left yet'].filter(Boolean).join('; ')+'.',
+   selling?`${selling} ${selling===1?'house is':'houses are'} now for sale`:gone||!flooded?'':'none has left yet'].filter(Boolean).join(', and ')+'.',
   trustSentence(w),
   ...(w.role==='ecologist'?[ecologistReach(w)]:[]),
-  `Your charter stands at ${progress} of ${role.target}, counted ${PROJECTION_YEARS} years out.`,
-  left===1?'One season until the parish hears you.':`${left} seasons until the parish hears you.`
+  `Counted ${PROJECTION_YEARS} years ahead, your charter stands at ${progress} of ${role.target}.`,
+  left===1?'The parish will hear your work at the end of this season.':`The parish will hear your work in ${left} seasons.`
  ];
  return {
   title:`${SEASONS[w.season%4]} · Year ${Math.floor(absSeason(w)/4)+1}`,

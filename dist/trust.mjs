@@ -42,9 +42,9 @@ export function settleTrust(w,season){
  const e=seasonEvents(w,season),parts=[];
  if(e.flooded)parts.push([-Math.ceil(e.flooded/TRUST_RULES.floodedPer),`${plain(e.flooded,'family','families')} flooded`]);
  if(e.fill)parts.push([-Math.min(TRUST_RULES.fillCap,Math.ceil(e.fill/TRUST_RULES.fillPer)),`fill made the water worse for ${plain(e.fill,'family','families')}`]);
- if(e.outsideFill)parts.push([0,`fill approved over your head made it worse for ${plain(e.outsideFill,'family','families')}`]);
+ if(e.outsideFill)parts.push([0,`fill approved outside your authority made the water worse for ${plain(e.outsideFill,'family','families')}`]);
  if(e.sold)parts.push([-Math.ceil(e.sold/TRUST_RULES.soldPer),`${plain(e.sold,'family','families')} sold to outside buyers`]);
- if(e.repaired)parts.push([Math.min(TRUST_RULES.repairCap,e.repaired),`${plain(e.repaired,'house')} repaired or raised`]);
+ if(e.repaired)parts.push([Math.min(TRUST_RULES.repairCap,e.repaired),`${plain(e.repaired,'house')} ${e.repaired===1?'was':'were'} repaired or raised`]);
  if(e.boughtOut)parts.push([e.boughtOut,`${plain(e.boughtOut,'family','families')} took a buyout`]);
  const delta=parts.reduce((sum,[d])=>sum+d,0);
  const from=trust.value;
@@ -58,7 +58,9 @@ export function settleTrust(w,season){
 // A sentence for the season card, Half-Earth style: how they feel, then why it moved.
 export function trustSentence(w){
  const trust=ensureTrust(w),v=trust.value,last=trust.history.at(-1);
- const mood=v>=8?'trust you':v>=6?'are willing to work with you':v>=4?'are waiting to see what you do':v>=2?'are losing faith in you':v>=1?'are close to giving up on you':'have given up on you';
- const moved=last&&last.to!==last.from?` (${last.to>last.from?'up':'down'} ${Math.abs(last.to-last.from)}: ${last.reasons.filter(r=>r.d).map(r=>r.why).join(', ')})`:'';
- return `The families outside the line ${mood}: trust ${v} of ${TRUST_MAX}${moved}.`;
+ const mood=v>=8?'have confidence in your work':v>=6?'are willing to work with you':v>=4?'are waiting to see what you do':v>=2?'are losing confidence in your work':v>=1?'have almost withdrawn their support':'have withdrawn their support';
+ const why=last?.reasons.filter(r=>r.d).map(r=>r.why)??[];
+ const list=why.length>1?`${why.slice(0,-1).join(', ')} and ${why.at(-1)}`:why[0];
+ const moved=last&&last.to!==last.from?` It ${last.to>last.from?'rose':'fell'} by ${Math.abs(last.to-last.from)} this season, because ${list}.`:'';
+ return `The families outside the line ${mood}, and their trust stands at ${v} of ${TRUST_MAX}.${moved}`;
 }

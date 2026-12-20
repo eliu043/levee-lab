@@ -52,10 +52,15 @@ export function prologue(w){
 const PLACE={
  'data-center':'The developed edge',
  tide:'The ridge road, outside the line',
+ rain:'The ridge road, outside the line',
  'nutria-bank':'The marsh edge',
+ nutria:'The marsh edge',
  'hyacinth-bloom':'The fresh ponds',
+ hyacinth:'The fresh ponds',
+ quiet:'The marsh',
  review:'The parish hall'
 };
+const AT={'data-center':'at the developed edge',tide:'on the ridge road',rain:'on the ridge road','nutria-bank':'along the marsh edge',nutria:'in the marsh','hyacinth-bloom':'in the fresh ponds',hyacinth:'in the fresh water',review:'at the parish hall'};
 
 // A short site note on one family's house, from what happened to it last season. None if nothing did.
 const PRIORITY={selling:0,flooded:1,'sold-outside':2};
@@ -91,6 +96,7 @@ export function ecologistReach(w){
 export function seasonCard(w){
  const start=storyStart(w),s=stats(w),now=outsideTheLine(w);
  const role=roleDefinition(w.role),progress=Math.max(0,roleProgress(w,s,landscapeIndices(w,s)));
+ const past=w.lastEventType??w.forecast?.type;
  const left=REVIEW_SEASON-w.season,sinceWhen=w.generation>1?'since you took over':'since spring';
  const lost=start.marsh-s.marsh;
  const gone=w.tiles.filter(t=>t.family&&['sold-outside','sold-developer','bought-out'].includes(t.family.status)&&t.family.history.some(h=>h.season>=start.from-1)).length;
@@ -108,11 +114,13 @@ export function seasonCard(w){
  ];
  return {
   title:`${SEASONS[w.season%4]} · Year ${Math.floor(absSeason(w)/4)+1}`,
-  place:PLACE[w.forecast?.type]??'Barataria Preserve',
-  ahead:w.forecast?.name??'',
+  // The card looks back at the season that just ended: its place and scene are that event's, and the
+  // Ahead line names the next one and where it lands. (Saves from before lastEventType look ahead.)
+  place:`End of ${SEASONS[(w.season+3)%4].toLowerCase()} · ${PLACE[past]??'Barataria Preserve'}`,
+  ahead:w.forecast?`${w.forecast.name}${AT[w.forecast.type]?`, ${AT[w.forecast.type]}`:''}.`:'',
   lines:lines.filter(Boolean),
   voice:familyVoice(w),
   // The scene for event-art.mjs: the houses, the for-sale signs, the water, and who still comes to the hall.
-  art:{type:w.forecast?.type,state:{homes:now.homes,selling,nutria:w.tiles.filter(t=>t.nutria).length,mats:w.tiles.filter(t=>t.hyacinth).length,level:Math.min(1,.4+Math.max(0,lost)/80),people:Math.round(supportTotal(w)/3)}}
+  art:{type:past,state:{outcome:past===w.lastEventType?w.lastEventOutcome:null,homes:now.homes,selling,nutria:past==='nutria-bank'?(w.lastEventCount??0):w.tiles.filter(t=>t.nutria).length,mats:w.tiles.filter(t=>t.hyacinth).length,level:Math.min(1,.4+Math.max(0,lost)/80),people:Math.round(supportTotal(w)/3)}}
  };
 }

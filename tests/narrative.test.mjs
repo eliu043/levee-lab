@@ -23,8 +23,9 @@ test('the prologue states the line with the model’s own numbers',()=>{
 test('each season opens with a card in plain sentences that counts down to the hearing',()=>{
  const w=world('developer');storyStart(w);
  const seen=[];
+ const aheads=[];
  for(let s=1;s<REVIEW_SEASON;s++){
-  advanceSeason(w);const c=seasonCard(w);seen.push(c.place);
+  advanceSeason(w);const c=seasonCard(w);seen.push(c.place);aheads.push(c.ahead);
   assert.equal(c.lines.length,6);
   assert.match(c.title,/^(Summer|Autumn|Winter) · Year 1$/);
   const left=REVIEW_SEASON-s;
@@ -33,7 +34,9 @@ test('each season opens with a card in plain sentences that counts down to the h
   assert.match(c.lines[4],/^Counted 30 years ahead, your charter stands at \d+ of 10\.$/);
   for(const l of c.lines)assert.doesNotMatch(l,/undefined|NaN/);
  }
- assert.deepEqual(seen,['The developed edge','The ridge road, outside the line','The parish hall']);
+ assert.deepEqual(aheads,['Data center proposal, at the developed edge.','Winter high water, on the ridge road.','Spring review, at the parish hall.']);
+ // Each card looks back at the event that just ended (this seed deals nutria, the data center, then the water).
+ assert.deepEqual(seen,['End of spring · The marsh edge','End of summer · The developed edge','End of autumn · The ridge road, outside the line']);
 });
 
 test('after the winter water, a family speaks, and it is one the season actually touched',()=>{
@@ -62,4 +65,24 @@ test('the Ecologist is told, from the model, that the marsh they plant reaches n
  advanceSeason(w);const c=seasonCard(w);
  assert.equal(c.lines.length,7);assert.ok(c.lines.includes(ecologistReach(w)));
  assert.equal(seasonCard(Object.assign(world('planner'),{})).lines.some(l=>/you planted|Nothing in your charter/.test(l)),false);
+});
+
+test('in every dealt year, each season card shows the event it reports, and names the next one',async()=>{
+ const {preserveSchedule}=await import('../dist/island-model.mjs');
+ const {reportLines}=await import('../dist/season-dispatch.mjs');
+ const {hasScene}=await import('../dist/event-art.mjs');
+ const years=new Set();
+ for(let k=0;k<40;k++){
+  const w=createPlaceWorld(preserve,`deck-${k}`,'planner');years.add(preserveSchedule(w).join('>'));
+  for(let s=0;s<6;s++){
+   const next=w.forecast;advanceSeason(w);if(w.season===REVIEW_SEASON)continue;
+   const c=seasonCard(w);
+   assert.equal(c.art.type,next.type,'the scene is the event that just ended');
+   assert.equal(reportLines(w.lastEvent).title,next.name,'the report is about that event');
+   assert.ok(c.ahead.startsWith(w.forecast.name),'Ahead names the next event');
+   assert.ok(hasScene(c.art.type),`a scene for ${c.art.type}`);
+   assert.doesNotMatch(c.place,/undefined/);
+  }
+ }
+ assert.equal(years.size,6);
 });

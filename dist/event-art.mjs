@@ -30,11 +30,20 @@ function person(c,x,ground,colour){fill(c,x,ground-5,2,3,colour);fill(c,x,ground
 function reeds(c,y0,h,seed){fill(c,0,y0,c.w,h,MARSH,MARSH_DK,(x,y)=>.25+.5*hash(x*31+seed));for(let x=0;x<c.w;x+=3)if(hash(x+seed)>.45)fill(c,x,y0-1-((hash(x*7+seed)*3)|0),1,2,MARSH_DK)}
 
 // Summer, the developed edge: heat haze, the houses, and the data center's proposed footprint in red.
-function dataCenter(c,{homes=6}={}){
+// outcome: null while it is a proposal, 'built' once it stands, 'not built' if it was withheld or lapsed.
+function dataCenter(c,{homes=6,outcome=null}={}){
  fill(c,0,0,c.w,40,YELLOW,SKY,vgrad(0,40));fill(c,0,40,c.w,8,SKY,HAZE,.35);
  for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++)if(x*x+y*y<=26)set(c,155+x,13+y,x*x+y*y<=12?PAPER:YELLOW);
  fill(c,0,48,c.w,10,MUD,MARSH,.55);reeds(c,58,14,3);
  const n=Math.max(2,Math.min(7,homes));for(let i=0;i<n;i++)house(c,6+i*14,50);
+ if(outcome==='built'){
+  // The block as built: a solid grey hall on its pad, cooling units along the roof.
+  fill(c,108,47,74,4,MUD,SLATE,.5);fill(c,112,26,66,22,GREY);fill(c,112,26,66,2,SLATE);
+  for(let x=116;x<176;x+=6)fill(c,x,32,3,12,SLATE,GREY,.3);
+  for(let i=0;i<4;i++)fill(c,118+i*15,21,8,5,SLATE);return}
+ if(outcome==='not built'){
+  // The site left as it was: the stakes still standing at the corners.
+  for(const [x,y] of [[110,24],[179,24],[110,50],[179,50]]){fill(c,x,y,1,4,MUD);set(c,x,y,RED)}return}
  // The footprint: 12 tiles of proposal, dashed red, a grey block ghosted inside.
  fill(c,112,26,66,24,SKY,GREY,.45);
  for(let x=110;x<180;x++){if((x>>1)&1){set(c,x,24,RED);set(c,x,51,RED)}}
@@ -134,7 +143,7 @@ function hyacinthPond(c,{mats=6}={}){
  }
 }
 
-const SCENES={nutria:marshEdge,'nutria-bank':marshEdge,'hyacinth-bloom':hyacinthPond,storm,'data-center':dataCenter,tide:ridgeRoad,review:parishHall,removed:(c,s)=>parishHall(c,{...s,people:0})};
+const SCENES={nutria:marshEdge,'nutria-bank':marshEdge,'hyacinth-bloom':hyacinthPond,hyacinth:(c,s)=>hyacinthPond(c,{...s,mats:Math.max(1,s.mats??1)}),rain:ridgeRoad,quiet:(c,s)=>marshEdge(c,{...s,nutria:0}),storm,'data-center':dataCenter,tide:ridgeRoad,review:parishHall,removed:(c,s)=>parishHall(c,{...s,people:0})};
 
 // Paint a scene into palette indices. type: a forecast type, or 'removed'.
 export function paintScene(type,state={}){

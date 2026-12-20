@@ -175,3 +175,11 @@ body.lens-on #plan{left:calc(32px + min(340px,40vw));transform:none}
  #status{bottom:110px}
  #card .almanac{grid-template-columns:repeat(3,1fr)}#card .almanac li{border-bottom:var(--px) solid var(--rule)}
 }
+
+/* The prologue: three beats side by side, each fading in a moment after the last. */
+#card .beat h3{margin:0 0 4px}
+#card .beat p{margin:0 0 10px;font-size:19px;line-height:1.25}
+@media (min-width:901px){#card .beats{display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px}}
+#card:has(.beats) .art{max-height:16vh}
+@media (prefers-reduced-motion:no-preference){#card .beat{animation:beat-in .6s ease-out both;animation-delay:calc(var(--k)*.45s)}}
+@keyframes beat-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

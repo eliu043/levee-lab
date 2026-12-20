@@ -28,7 +28,7 @@ export function showCard(title,{eyebrow,art,body=[],wide=false}={},buttons=[['Cl
  $('#cardBody').replaceChildren(...nodes,...body.filter(Boolean).map(x=>typeof x==='string'?el('p',{},x):x));
  $('#cardButtons').replaceChildren(...buttons.map(([label,go,keep],k)=>{const b=el('button',{class:k?'':'act'},label);b.onclick=()=>{if(!keep)d.close();go?.()};return b}));
  if(!d.open)d.showModal();
- $('#cardButtons button')?.focus();
+ $('#cardButtons button')?.focus({preventScroll:true});d.scrollTop=0;
 }
 const para=(bold,rest)=>el('p',{},el('b',{},bold),' ',rest);
 
@@ -67,17 +67,15 @@ export function opening(app){
 }
 
 // ---- The story: prologue, charter, the card that opens each season ------------------------------
+// The whole story on one page, in three short beats that fade in one after another: the place and its
+// levees, who stands outside the line, and the year ahead. One button goes on to the charter.
+const BEATS=[['The place',0,3],['Outside the line',3,5],['Your year',5,Infinity]];
 export function openPrologue(w,then){
- const p=prologue(w),list=el('ol',{class:'lines'},p.lines.map((line,k)=>el('li',{hidden:k>0},line))),note=el('p',{class:'note',hidden:true},p.note);
- let shown=1;
- const next=()=>{
-  if(shown>=p.lines.length){$('#card').close();then();return}
-  list.children[shown].hidden=false;shown++;[...list.children].forEach((li,k)=>li.classList.toggle('past',k<shown-1));
-  if(shown===p.lines.length){note.hidden=false;nextButton.textContent='Read your charter'}
- };
- showCard(p.title,{eyebrow:'Barataria, Louisiana',art:{type:'storm',state:{outside:Math.ceil((w.story?.households??6)/5)}},body:[list,note]},[['Next',next,true],['Skip',then]]);
- const nextButton=$('#cardButtons button');
- $('#card').oncancel=e=>{e.preventDefault();$('#card').close();then()};
+ const p=prologue(w),note=el('p',{class:'note'},p.note);
+ const beats=BEATS.map(([head,from,to],k)=>el('section',{class:'beat',style:`--k:${k}`},el('h3',{},head),el('p',{},p.lines.slice(from,to).join(' '))));
+ const go=()=>{$('#card').close();then()};
+ showCard(p.title,{eyebrow:'Barataria, Louisiana',wide:true,art:{type:'storm',state:{outside:Math.ceil((w.story?.households??6)/5)}},body:[el('div',{class:'beats'},beats),note]},[['Read your charter',go,true],['Skip',then]]);
+ $('#card').oncancel=e=>{e.preventDefault();go()};
 }
 export function openCharter(w,then){
  const role=ROLES[w.role];

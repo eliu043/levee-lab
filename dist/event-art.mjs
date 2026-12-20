@@ -114,7 +114,27 @@ function storm(c,{outside=6}={}){
  for(let x=90;x<c.w;x+=4)set(c,x+((hash(x)*3)|0),water,HAZE);
 }
 
-const SCENES={nutria:marshEdge,storm,'data-center':dataCenter,tide:ridgeRoad,review:parishHall,removed:(c,s)=>parishHall(c,{...s,people:0})};
+// The hyacinth bloom: a still fresh pond in the cypress-tupelo swamp, with floating green mats
+// and pale flower spikes. One mat per mat on the map, up to eight.
+function hyacinthPond(c,{mats=6}={}){
+ fill(c,0,0,c.w,34,SKY,HAZE,vgrad(0,34));
+ // Tree line behind the pond: dark trunks under a ragged canopy.
+ // Tree line behind the pond: rounded cypress and tupelo crowns, lit on top, over dark trunks.
+ for(let x=0;x<c.w;x++){const k=Math.floor(x/14),u=(x%14)/14,crown=Math.sin(u*Math.PI);
+  const top=(22-crown*(6+hash(k*5)*6)-hash(x*3)*1.5)|0;
+  fill(c,x,top,1,34-top,MARSH_DK,DEEP,(x2,y)=>y>29?.55:.1);set(c,x,top,MARSH);if(hash(x*7)>.5)set(c,x,top+1,MARSH)}
+ for(let x=6;x<c.w;x+=14)fill(c,x+((hash(x)*3)|0),24,2,10,DEEP);
+ fill(c,0,34,c.w,c.h-34,WATER_DK,WATER,vgrad(34,c.h-34));
+ for(let y=36;y<c.h;y+=3)for(let x=0;x<c.w;x+=11)if(hash(x*7+y)>.6)fill(c,x+((hash(y)*6)|0),y,4,1,HAZE);
+ const n=Math.max(1,Math.min(8,mats));
+ for(let k=0;k<n;k++){
+  const cx=(14+k*(c.w-28)/Math.max(1,n-1)+hash(k*19)*8-4)|0,cy=(42+hash(k*29)*20)|0,rw=(9+hash(k*5)*9)|0;
+  for(let y=-3;y<=3;y++){const half=Math.round(rw*Math.sqrt(1-(y/3.6)**2));fill(c,cx-half,cy+y,half*2,1,MARSH,MARSH_DK,.3)}
+  for(let f=0;f<3;f++){const fx=cx-rw/2+hash(k*13+f)*rw;fill(c,fx,cy-6,1,3,MARSH_DK);fill(c,fx-1,cy-8,3,2,HAZE,CREAM,.5)}
+ }
+}
+
+const SCENES={nutria:marshEdge,'nutria-bank':marshEdge,'hyacinth-bloom':hyacinthPond,storm,'data-center':dataCenter,tide:ridgeRoad,review:parishHall,removed:(c,s)=>parishHall(c,{...s,people:0})};
 
 // Paint a scene into palette indices. type: a forecast type, or 'removed'.
 export function paintScene(type,state={}){

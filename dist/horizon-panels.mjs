@@ -1,8 +1,8 @@
 // What sits over the horizon landscape: the opening, the story cards, the spring review, and the
 // menu's panels (journal, map archive, field guide, map key, grants). Every number comes from the model
 // and the story modules; this file only arranges them. horizon.mjs passes in `app`, its live state.
-import {ROLES,SEASONS,REVIEW_SEASON,PROJECTION_YEARS,stats,landscapeIndices,roleProgress,roleProgressNow,project,absSeason,chronicleEntry,winterFlood,householdsIn} from './island-model.mjs';
-import {premise,briefing,ALMANAC,reportLines,reviewHeadline,stewardshipStyle,evidence} from './season-dispatch.mjs';
+import {ROLES,SEASONS,REVIEW_SEASON,PROJECTION_YEARS,stats,landscapeIndices,roleProgress,roleProgressNow,project,absSeason,chronicleEntry,winterFlood,householdsIn,preserveSchedule} from './island-model.mjs';
+import {premise,briefing,almanac as yearStops,reportLines,reviewHeadline,stewardshipStyle,evidence} from './season-dispatch.mjs';
 import {prologue,seasonCard,storyStart} from './narrative.mjs';
 import {supportSentence,groupSentence,GROUPS} from './support.mjs';
 import {drawScene,hasScene} from './event-art.mjs';
@@ -81,9 +81,10 @@ export function openPrologue(w,then){
 }
 export function openCharter(w,then){
  const role=ROLES[w.role];
- const almanac=el('ol',{class:'almanac'},ALMANAC.map(s=>el('li',{class:s.season===w.season?'now':''},el('b',{},s.label),el('span',{},s.event))));
+ const schedule=w.scenario?preserveSchedule(w):null;
+ const almanac=el('ol',{class:'almanac'},yearStops(schedule??undefined).map(s=>el('li',{class:s.season===w.season?'now':''},el('b',{},s.label),el('span',{},s.event))));
  const before=w.chronicle?.length?`This is run ${w.generation}. You inherit the map as run ${w.generation-1} left it. Your charter counts only what happens from here.`:null;
- showCard(premise(w.role),{eyebrow:`Your charter · ${role.name}`,art:w.season===0?{type:'nutria',state:{nutria:w.tiles.filter(t=>t.nutria).length,drowned:0}}:null,body:[briefing(w.role),before,almanac]},[['Begin',then]]);
+ showCard(premise(w.role),{eyebrow:`Your charter · ${role.name}`,art:seasonCard(w).art,body:[briefing(w.role,schedule),before,almanac]},[['Begin',then]]);
 }
 // After End season: what happened, then the card for the season that opens.
 export function openSeason(w,{onContinue}){
@@ -154,7 +155,11 @@ export function openGrants(app){
  const status=g?`${GRANTS[g.key].name}: ${g.tiles.length} project tiles tracked, ${grantProgress(w)} of 3 qualify. Reviewed in ${Math.max(0,g.deadline-w.season)} seasons. Keep the qualifying tiles intact for the completion payment.`
   :!key?`The ${ROLES[w.role].name} has no grant programme. Funds come from local taxes and the state.`
   :can?'One application is open this year. Choose a commitment; 6 funds arrive at once.':'This year’s application has been used. The next one opens in spring.';
- showCard('Grants',{eyebrow:'Public funding · game policy',body:[`Local funding adds 3 every season. The state adds 12 every spring (in ${left} season${left===1?'':'s'}).`,status,...choices,el('p',{class:'note'},'Grant terms and allocations are invented for the game. Only work done after applying counts.')]});
+ const earn={developer:'New homes that stay dry add up to 4 a season, and a data center you build adds 24 when it is committed.'}[w.role]??'';
+ showCard('Funds and effort',{eyebrow:'Public funding · game policy',body:[
+  para('Two budgets.',`Effort is your team’s time. It refills at the end of every season, and nothing else adds to it. Funds pay for materials and land. They carry over, and only grow when money comes in. You have ${w.funds} fund${w.funds===1?"":"s"} now.`),
+  para('Where funds come from.',`Local taxes add 3 every season, less for empty lots and lost fisheries. The state adds 12 every spring (in ${left} season${left===1?'':'s'}). ${earn}`.trim()),
+  el('h3',{},'Grants'),status,...choices,el('p',{class:'note'},'Grant terms and allocations are invented for the game. Only work done after applying counts.')]});
 }
 export function openGuide(){
  const t=$('#guideText').content.cloneNode(true);

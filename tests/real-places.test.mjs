@@ -12,9 +12,10 @@ test('all selectable boards are real georeferenced places with sourced cover cla
 test('event seeds and role choices cannot alter real terrain or mapped features',()=>{
  for(const p of catalog.places){
   const a=createPlaceWorld(p,'first','ecologist'),b=createPlaceWorld(p,'different','planner');
-  const terrain=tiles=>tiles.map(({nutria,marshDrag,...tile})=>tile);
+  // Nutria and hyacinth are the year's opening event, dealt from the seed, not terrain.
+  const terrain=tiles=>tiles.map(({nutria,hyacinth,marshDrag,...tile})=>tile);
   assert.deepEqual(terrain(a.tiles),terrain(b.tiles));assert.notEqual(a.rng,b.rng);assert.deepEqual(a.geography.bbox,p.bbox);
-  assert.deepEqual(a.tiles,createPlaceWorld(p,'first','developer').tiles);
+  assert.deepEqual(a.tiles,createPlaceWorld(p,'first','developer').tiles,'the role never changes the dealt year');
  }
 });
 test('real worlds have source boundary assumptions and remain playable through seasons',()=>{
@@ -26,7 +27,7 @@ test('removing a mapped levee restores the imported underlying terrain, without 
 
 test('Barataria’s wildlife and planning choices affect the live indices before spring review',()=>{
  assert.deepEqual(Object.keys(ROLES),['ecologist','planner','developer']);
- const w=createPlaceWorld(catalog.places[0],'reed-001','ecologist');
+ const w=createPlaceWorld(catalog.places[0],'reed-004','ecologist');
  const infested=w.tiles.flatMap((tile,i)=>tile.nutria?[i]:[]);
  assert.equal(infested.length,NUTRIA_OUTBREAK_TILES);
  const beforeClear=landscapeIndices(w);
@@ -66,7 +67,7 @@ test('Barataria’s wildlife and planning choices affect the live indices before
 
 test('contextual actions enforce roles and each counts toward today’s charter progress',()=>{
  for(const [role,id] of [['ecologist','restore'],['planner','retrofit'],['developer','build']]){
-  const w=createPlaceWorld(catalog.places[0],'reed-001',role);
+  const w=createPlaceWorld(catalog.places[0],'reed-004',role);
   const wrongAction=role==='developer'?'restore':'build';
   const unchanged=structuredClone(w);
   assert.equal(performTileAction(w,wrongAction,10).ok,false);
@@ -88,7 +89,7 @@ test('contextual actions enforce roles and each counts toward today’s charter 
 });
 
 test('sediment establishes marsh through the same restoration action by spring review',()=>{
- const w=createPlaceWorld(catalog.places[0],'reed-001','ecologist');
+ const w=createPlaceWorld(catalog.places[0],'reed-004','ecologist');
  const saltyMarsh=w.tiles.findIndex(tile=>tile.type==='marsh'&&tile.salt==='salty');
  const site=w.tiles.findIndex((tile,i)=>tile.type==='water'&&tileActions(w,i).some(option=>option.id==='restore'));
  assert.ok(performTileAction(w,'restore',site).ok);
@@ -100,7 +101,7 @@ test('sediment establishes marsh through the same restoration action by spring r
 });
 
 test('a levee offers repair and removal, and removal previews newly exposed development',()=>{
- const w=createPlaceWorld(catalog.places[0],'reed-001','planner');
+ const w=createPlaceWorld(catalog.places[0],'reed-004','planner');
  for(const tile of w.tiles)Object.assign(tile,{type:'meadow',elevation:10});
  const source=0,levee=WIDTH,home=2*WIDTH;
  // The preserve's high water enters from the coast, so the test source is a coastal one.
@@ -124,7 +125,7 @@ test('a levee offers repair and removal, and removal previews newly exposed deve
 });
 
 test('scheduled development competes with an ecologist and protecting a parcel keeps its forest',()=>{
- const w=createPlaceWorld(catalog.places[0],'reed-001','ecologist');
+ const w=createPlaceWorld(catalog.places[0],'reed-004','ecologist');
  const [protectedSite,builtSite]=pendingHousing(w);
  const before=structuredClone(w);
  const housing=previewChange(w,{kind:'housing'});
@@ -145,11 +146,11 @@ test('scheduled development competes with an ecologist and protecting a parcel k
  assert.ok(w.tiles[builtSite].backgroundHome);
  assert.equal(stats(w).newHomes,0);
  assert.ok(pendingHousing(w).length);
- assert.deepEqual(pendingHousing(createPlaceWorld(catalog.places[0],'reed-001','developer')),[]);
+ assert.deepEqual(pendingHousing(createPlaceWorld(catalog.places[0],'reed-004','developer')),[]);
 });
 
 test('planner permit conditions and developer construction have distinct authority, costs and consequences',()=>{
- const planner=createPlaceWorld(catalog.places[0],'reed-001','planner');
+ const planner=createPlaceWorld(catalog.places[0],'reed-004','planner');
  advanceSeason(planner);
  assert.deepEqual(dataCenterChoices(planner).map(({id,effort})=>[id,effort]),[['standard',3],['raised',5],['decline',2]]);
  const standard=previewChange(planner,{kind:'proposal',option:'standard'});
@@ -173,7 +174,7 @@ test('planner permit conditions and developer construction have distinct authori
  assert.deepEqual(landscapeIndices(planner),raised.after);
  assert.equal(planner.effort,19);
  assert.equal(decideDataCenter(planner,'standard').ok,false);
- const developer=createPlaceWorld(catalog.places[0],'reed-001','developer');
+ const developer=createPlaceWorld(catalog.places[0],'reed-004','developer');
  advanceSeason(developer);
  assert.deepEqual(dataCenterChoices(developer).map(({id,effort})=>[id,effort]),[['standard',12],['decline',2]]);
  assert.equal(decideDataCenter(developer,'raised').ok,false);
@@ -185,7 +186,7 @@ test('planner permit conditions and developer construction have distinct authori
 });
 
 test('effort grows with the intervention size and an unaffordable action leaves the map intact',()=>{
- const ecologist=createPlaceWorld(catalog.places[0],'reed-001','ecologist');
+ const ecologist=createPlaceWorld(catalog.places[0],'reed-004','ecologist');
  const site=ecologist.tiles.findIndex((tile,i)=>tile.nutria&&tileActions(ecologist,i).some(choice=>choice.id==='clear'&&choice.targets.length===3));
  const clearing=tileActions(ecologist,site).find(choice=>choice.id==='clear');
  assert.equal(clearing.effort,6);
@@ -193,7 +194,7 @@ test('effort grows with the intervention size and an unaffordable action leaves 
  const before=structuredClone(ecologist);
  assert.equal(performTileAction(ecologist,'clear',site).ok,false);
  assert.deepEqual(ecologist,before);
- const planner=createPlaceWorld(catalog.places[0],'reed-001','planner');
+ const planner=createPlaceWorld(catalog.places[0],'reed-004','planner');
  const levee=planner.tiles.findIndex((tile,i)=>tile.type==='levee'&&!catalog.places[0].tiles[i].pumpedCanal&&tileActions(planner,i).some(a=>a.id==='divert'));
  planner.tiles[levee].leveeHealth=1;
  assert.deepEqual(tileActions(planner,levee).map(({id,effort})=>[id,effort]),[['reinforce',3],['remove',6],['divert',10]]);

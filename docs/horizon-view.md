@@ -31,6 +31,16 @@ Run `npm start`, then open http://127.0.0.1:4173/. (`horizon.html` now forwards 
 
 Rules, terrain and text still come from the existing modules: `island-model.mjs`, `narrative.mjs`, `season-dispatch.mjs`, `readings.mjs`, `field-view.mjs` and `event-art.mjs`.
 
+## The year
+
+The three events before the spring review are dealt from the seed: nutria or hyacinth, the data center, and a tropical storm surge or winter high water, in one of three orders (see DESIGN.md, pass 13). The charter card shows the dealt year.
+
+**Show where I can act** has two tiers. Coral marks what this season's event touches: hyacinth mats, nutria pockets, the proposed data center and marked parcels, whether or not your role can act there. Gold marks the other places you can act, and the rest of the land dims. The plan view uses the same tiers, a whole coral tile above the gold squares, and clicking a tile there brings the land's camera to it. Hyacinth mats are drawn on the water (green rosettes with lavender spikes), so they show without the tiers too.
+
+**Funds and effort.** Effort refills every season; funds carry over and come from taxes, the state, grants (Ecologist and Planner), and for the Developer new homes and the data center. The Funds button opens a card that says this, and turns gold while a grant application is open. When an action is greyed out, the tile panel says whether effort or funds is short, and offers the grant when funds are short and an application is open. The purse's funds turn red at 3 or fewer.
+
+Once the parish appoints someone else, the map is locked: the tile panel offers only a new run.
+
 ## Not there yet
 
 - There is no before-and-after preview of an action. Undo reverses the last one.

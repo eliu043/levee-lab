@@ -15,10 +15,10 @@ import {drawReading,rampCSS} from './readings-view.mjs';
 // Map view: the plan, or the axon (today, or the projected map 30 years on). The water-path section
 // follows the selected tile in either view.
 let mapView='axon',axonMode='now',rotation=0,railTab='season',sectionCache=null,planReading=null,readingCache=null;
-import {levelText,depthText,deeperAt,habitatAt,WIDTH,HEIGHT,SEASONS,TYPES,ROLES,REVIEW_SEASON,WINTER_LEVEL,createPlaceWorld,roleDefinition,stats,roleProgress,fishable,floodOutlook,tileActions,performTileAction,landscapeIndices,decideDataCenter,dataCenterChoices,dataCenterAuthority,proposalOpen,previewChange,restorationOutlook,saltStressLimit,ensureHousingPressure,pendingHousing,sedimentReach,starvedEdge,project,refreshWater,households,householdsIn,inheritWorld,chronicleEntry,absSeason,roleProgressNow,PROJECTION_YEARS,SEA_RISE_PER_STEP,PROJECTION_STEPS} from './island-model.mjs';
+import {levelText,depthText,deeperAt,habitatAt,WIDTH,HEIGHT,SEASONS,TYPES,ROLES,REVIEW_SEASON,WINTER_LEVEL,createPlaceWorld,roleDefinition,stats,roleProgress,fishable,floodOutlook,tileActions,performTileAction,landscapeIndices,decideDataCenter,dataCenterChoices,dataCenterAuthority,proposalOpen,previewChange,restorationOutlook,saltStressLimit,ensureHousingPressure,pendingHousing,sedimentReach,starvedEdge,project,refreshWater,households,householdsIn,inheritWorld,chronicleEntry,absSeason,roleProgressNow,PROJECTION_YEARS,SEA_RISE_PER_STEP,PROJECTION_STEPS,preserveSchedule} from './island-model.mjs';
 import {storeMap,readMaps} from './scenario-archive.mjs';
 import {familyLabel,blockLabel,STATUS_TEXT,sinceLabel,plural} from './families.mjs';
-import {ALMANAC,ONE_RULE,premise,briefing,evidence,reportLines,stewardshipStyle,reviewHeadline} from './season-dispatch.mjs';
+import {almanac,ONE_RULE,premise,briefing,evidence,reportLines,stewardshipStyle,reviewHeadline} from './season-dispatch.mjs';
 import {prologue,seasonCard,storyStart,ecologistReach} from './narrative.mjs';
 import {ensureSupport,supportTotal,supportSentence,groupSentence,GROUPS,GROUP_MAX,SUPPORT_MAX,REMOVED_AT} from './support.mjs';
 import {drawScene,hasScene} from './event-art.mjs';
@@ -741,7 +741,7 @@ function renderAlmanac(){
  if(!inScenario)return;
  if(node.dataset.season!==String(world.season)){
   node.dataset.season=String(world.season);
-  node.innerHTML=ALMANAC.map(stop=>{
+  node.innerHTML=yearStops().map(stop=>{
    const state=stop.season<world.season?'past':stop.season===world.season?'now':'';
    return `<li class="${state}"${state==='now'?' aria-current="step"':''}><b>${stop.label}</b><small>${stop.event}</small><span class="almanac-track"><i></i></span></li>`;
   }).join('');
@@ -749,8 +749,10 @@ function renderAlmanac(){
  const fill=node.querySelector('.now .almanac-track i');
  if(fill)fill.style.width=`${ensureClock(world).seasonMs/SEASON_MS*100}%`;
 }
+// The year as this run deals it (preserveSchedule); a run without a schedule keeps the classic order.
+function yearStops(){return almanac(world?.scenario?preserveSchedule(world):undefined)}
 function almanacList(){
- return `<ol class="almanac almanac-large">${ALMANAC.map(stop=>`<li class="${stop.season<world.season?'past':stop.season===world.season?'now':''}"><b>${stop.label}</b><small>${stop.event}</small><span class="almanac-track"><i></i></span></li>`).join('')}</ol>`;
+ return `<ol class="almanac almanac-large">${yearStops().map(stop=>`<li class="${stop.season<world.season?'past':stop.season===world.season?'now':''}"><b>${stop.label}</b><small>${stop.event}</small><span class="almanac-track"><i></i></span></li>`).join('')}</ol>`;
 }
 function indexRows(before){
  const now=landscapeIndices(world);

@@ -7,7 +7,7 @@ import {WIDTH as W,HEIGHT as H,SEASONS,TYPES,ROLES,WINTER_LEVEL,createPlaceWorld
  households,householdsIn,winterFlood,roleProgress,roleProgressNow,levelText,absSeason,proposalOpen,pendingHousing,advanceSeason,dataCenterChoices,dataCenterAuthority,decideDataCenter,REVIEW_SEASON,stats,inheritWorld,roleDefinition,floodOutlook,sedimentReach,starvedEdge} from './island-model.mjs';
 import {ecologyState,ECOLOGY_SPECIES} from './ecology.mjs';
 import {ensureClock} from './simulation-clock.mjs';
-import {ensureEconomy,grantProgress} from './economy.mjs';
+import {ensureEconomy,grantProgress,grantAvailable,applyGrant} from './economy.mjs';
 import {effortCapacity} from './effort-budget.mjs';
 import {familyLabel} from './families.mjs';
 import {surge} from './water-path.mjs';
@@ -144,7 +144,11 @@ function rebuild(){
  const m=moments(),shown=m[view],w=shown.world;
  scene={m,shown,w,where:world.tiles.flatMap((_,i)=>tileActions(world,i).length||(dataCenterChoices(world).length&&world.forecast.site.includes(i))?[i]:[]),housing:new Set(pendingHousing(world)),site:new Set(proposalOpen(world)?world.forecast.site:[]),
   live:w.tiles.map((t,i)=>t.type==='marsh'||t.type==='water'?habitatAt(w,i):null)};
- scene.lit=new Set(scene.where);
+ // Two tiers of light. Coral: what this season's event touches (hyacinth mats, nutria pockets, the
+ // proposed data center, parcels a developer has marked), whether or not your role can act there.
+ // Gold: everywhere else you can act.
+ scene.urgent=new Set([...world.tiles.flatMap((t,i)=>t.hyacinth||t.nutria?[i]:[]),...scene.site,...scene.housing]);
+ scene.lit=new Set([...scene.where,...scene.urgent]);
  scene.board=new Int32Array(OW*OH).fill(-1);scene.outer=new Array(OW*OH);
  for(let o=0;o<OW*OH;o++){const x=o%OW-M,y=Math.floor(o/OW)-M,i=at(x,y);if(i>=0){scene.board[o]=i;scene.outer[o]=w.tiles[i]}else scene.outer[o]=EDGE[o]??{type:'water',edge:true,x:o%OW,y:Math.floor(o/OW)}}
  scene.defense={tiles:scene.outer.map((t,o)=>({x:o%OW,y:Math.floor(o/OW),type:t.type,mappedDefense:t.mappedDefense,defenseRemoved:t.defenseRemoved}))};
@@ -168,11 +172,13 @@ function shadow(x,y,w){g.globalAlpha=.28;dot(x-w/2,y,C.plum,Math.round(w),1);dot
 let base=null;
 const showing=()=>showWhere&&view==='now';
 const PAPER=abgr('#f6f4ee');
+// The event tier of Show where I can act: a warm coral, above the gold of ordinary work.
+const URGENT='#ff6a4d';
 function land(){
  const lit=showing()?scene.lit:null,tint=scene.tint;
  if(base&&base.lit===lit&&base.tint===tint&&base.camX===camX&&base.camY===camY&&base.L===L){g.drawImage(base.canvas,0,0);return}
  const {w,h}=size,img=g.createImageData(w,h),out=new Uint32Array(img.data.buffer),{paint,RX,RW}=scene.paint,above=new Int32Array(w).fill(-1);
- const ink=abgr(C.plum),glowing=abgr('#ffd84f'),trees=Q.far,SKY=Q.sky;
+ const ink=abgr(C.plum),glowing=abgr('#ffd84f'),alarm=abgr(URGENT),trees=Q.far,SKY=Q.sky;
  for(let Y=0;Y<h;Y++){let left=-1;for(let X=0;X<w;X++){
   const v=(Y-L.hz-bend(X))/L.band,o=Y*w+X;
   if(v<0){const far=-v*L.band,u=(X+camX*.5)/5,e=Math.floor(u),f=u-e;
@@ -188,7 +194,7 @@ function land(){
   if((left!==-1&&left!==id)||(above[X]!==-1&&above[X]!==id))p=mix(p,ink,t<.2?.16:.27);
   // Showing where you can act: those tiles warm to gold and the rest of the land steps back.
   if(i<0)p=lit||tint?mix(p,lit?ink:PAPER,lit?.4:.6):mix(p,ink,.14);
-  else if(lit)p=lit.has(i)?mix(p,glowing,.3):mix(p,ink,.34);
+  else if(lit)p=scene.urgent.has(i)?mix(p,alarm,.3):lit.has(i)?mix(p,glowing,.3):mix(p,ink,.34);
   else if(tint){const c=tint[i];p=c?mix(p,c,.62):mix(p,PAPER,.55)}
   if(t<.13)p=mix(p,SKY[1],t<.04?.4:t<.085?.25:.12);
   out[o]=p;left=id;above[X]=id;
@@ -238,6 +244,12 @@ function standing(x,y){
   // Chimney smoke on the cooler days, from houses the water has not reached.
   if(season>1&&n<=2&&!flooded&&s>.5)for(let k=0;k<4;k++){const f=(T*.13+k/4+rnd(i,130))%1,cx=a-art.width/2+Math.round(19*s)*.72+1;g.globalAlpha=.6*(1-f);dot(cx+Math.sin(f*5+i)*2+f*5,b-art.height-f*15*s,C.white,f<.35?1:2,f<.35?1:2)}g.globalAlpha=1;
   if(t.family&&m.now.has(i)){const [c,d]=spot(.02,.97);if(!flooded)shadow(c,d,7);breathe(g,figure((flooded?'wading':'person')+(L.tw<27?'Small':''),i%4),c,d,Math.sin(T*1.1+i*1.3)>.35);if(flooded&&L.tw>=27){const r=4+Math.round((T*.8+rnd(i,131)*4)%4);g.globalAlpha=.75-r*.07;dot(c-r-2,d,C.white,2);dot(c+r,d,C.white,2);g.globalAlpha=1}}return}
+ // A hyacinth mat: a raft of glossy rosettes over most of the tile, with lavender flower spikes.
+ if(t.type==='water'&&t.hyacinth){const n=Math.max(8,Math.round(22*s)),w=Math.max(2,Math.round(4*s));
+  for(let k=0;k<n;k++){const [a,b]=spot(.12+.76*rnd(i,k+300),.18+.7*rnd(i,k+320)),bob=Math.sin(T*.6+k*1.7+i)>.6?1:0;
+   dot(a-w/2,b+bob,'#2f6f3c',w+1,2);dot(a-w/2+1,b-1+bob,'#5fae5a',w-1,1);
+   if(rnd(i,k+340)>.55){dot(a,b-3+bob,'#3f7d4a',1,2);dot(a-1,b-5+bob,'#b9a2f2',3,2);dot(a,b-6+bob,'#e6dcff',1,1)}}
+  return}
  if(t.type==='water'&&!flooded&&rnd(i,120)>.6&&t.salt!=='salty'){for(let k=0;k<3;k++){const [a,b]=spot(.25+.5*rnd(i,k+121),.35+.45*rnd(i,k+125));const bob=Math.sin(T*.5+k*2+i)>.4?1:0;dot(a+bob,b,'#4f9a62',3,1);dot(a+1+bob,b-1,k?'#86c06c':'#ff9fbe',1,1)}return}
  if(t.type==='mud'||t.type==='meadow'||t.type==='sand'){if(rnd(i,17)>.35)stamp(g,tuft(i%9,s*.5),...spot(.2+.6*rnd(i,18),.4+.4*rnd(i,19)))}
 }
@@ -259,7 +271,8 @@ function sparks(i,n,h){
 function glowOf(i,y){
  const s=scaleAt(y),sel=i===selected;if(y<camY-.01)return null;
  if(sel||i===hover)return {h:(sel?30:17)*s,a:sel?.8:.62,c:sel?C.gold:C.white,n:sel?7:0,open:()=>true};
- if(showing()&&scene.lit.has(i))return {h:(15+4*Math.sin(T*1.3-i%W*.55+y*.4))*s,a:.6,c:'#ffe069',n:2,open:(dx,dy)=>!scene.lit.has(at(i%W+dx,y+dy))};
+ if(showing()&&scene.urgent.has(i))return {h:(21+5*Math.sin(T*2.1-i%W*.55+y*.4))*s,a:.75,c:URGENT,n:3,open:(dx,dy)=>!scene.urgent.has(at(i%W+dx,y+dy))};
+ if(showing()&&scene.lit.has(i))return {h:(15+4*Math.sin(T*1.3-i%W*.55+y*.4))*s,a:.6,c:'#ffe069',n:2,open:(dx,dy)=>{const j=at(i%W+dx,y+dy);return !scene.lit.has(j)||scene.urgent.has(j)}};
  return null;
 }
 // ---- What drifts ---------------------------------------------------------------------------------
@@ -339,11 +352,17 @@ function paint(){
 // ---- The table, the place, the sun ---------------------------------------------------------------
 // The rules' own wording, less what this version does not have (an archive) or calls by another name.
 const outlook=()=>world.forecast.text.replace(' Your map and all three indices will be saved to the archive.','').replace('before fall','before autumn');
+// At or below this many funds the purse turns red, and the Funds button says where more can come from.
+const LOW_FUNDS=3;
+// The role's grant programme, if it has one, and whether this year's application is still open.
+const grantKey=()=>({ecologist:'wetland',planner:'resilience'})[world.role];
+const grantOpen=()=>Boolean(grantKey()&&grantAvailable(world));
 function text(){
  const role=ROLES[world.role];
  // Effort refills each season and funds carry over, so only effort is drawn as a meter.
  const full=effortCapacity(world);
- $('#purse').innerHTML=`<span><b>${world.effort}</b> of ${full} effort left</span> <i aria-hidden="true">${Array.from({length:full},(_,k)=>`<u${k<world.effort?' class="left"':''}></u>`).join('')}</i> <span><b>${world.funds}</b> funds</span>`;
+ $('#purse').innerHTML=`<span><b>${world.effort}</b> of ${full} effort left</span> <i aria-hidden="true">${Array.from({length:full},(_,k)=>`<u${k<world.effort?' class="left"':''}></u>`).join('')}</i> <span class="${world.funds<=LOW_FUNDS?'low':''}" title="Funds carry over from season to season. Grants, taxes and the state add to them."><b>${world.funds}</b> fund${world.funds===1?"":"s"}</span>`;
+ $('#purse span').title=`Effort refills to ${full} when the season ends. Grants add funds, never effort.`;
  $('#charterHead').textContent={ecologist:'Marsh you restored',planner:'Households made safe',developer:'New homes'}[world.role];
  $('#rows').replaceChildren(...['now','winter','future'].map(k=>{
   const m=scene.m[k],tr=document.createElement('tr');tr.className=k===view?'on':'';
@@ -357,17 +376,30 @@ function text(){
  $('#undo').disabled=!before;$('#end').textContent=`End ${SEASONS[q].toLowerCase()}`;$('#end').disabled=Boolean(veil||world.support?.removed);$('#still').setAttribute('aria-pressed',!motion);$('#where').setAttribute('aria-pressed',showWhere);$('#wide').setAttribute('aria-pressed',wide);
  $('#roleName').textContent=role.name;
  const e=world.economy,key={ecologist:'wetland',planner:'resilience'}[world.role];
- $('#grants').hidden=!key&&!e?.activeGrant;$('#grants').textContent=e?.activeGrant?`Grant ${grantProgress(world)} of 3`:'Grants';
+ // One Funds button for every role: it reads as a grant's progress while one runs, and turns gold while an application is open.
+ $('#grants').hidden=false;$('#grants').textContent=e?.activeGrant?`Funds · grant ${grantProgress(world)} of 3`:grantOpen()?'Funds · grant open':'Funds';
+ $('#grants').classList.toggle('open',!e?.activeGrant&&grantOpen());
  $('#lens').value=lens;$('#planBtn').setAttribute('aria-pressed',plan);document.body.classList.toggle('lens-on',lens!=='land');
  legend(lens,scene,{species,setSpecies:k=>{species=k;rebuild();text();draw()}});drawPlan();
  const node=$('#place');
+ // Once the parish has appointed someone else the map stays to look at, but nothing on it is yours to change.
+ if(world.support?.removed){node.innerHTML='<p><b>The parish has appointed someone else.</b> <span>The map stays here to look at. Start a new run to take up a role again.</span></p>';
+  const b=document.createElement('button');b.className='act';b.textContent='Start a new run';b.onclick=again;node.append(b);return}
  if(selected<0){node.innerHTML='<p><b></b> <span></span></p>';node.querySelector('b').textContent=`${world.forecast.name}.`;node.querySelector('span').textContent=outlook();return}
- const t=world.tiles[selected],name=t.family&&t.type==='developed'?familyLabel(t):t.dataCenter?'Data center':t.type==='marsh'&&t.nutria?'Marsh grazed by nutria':TYPES[t.type],site=scene.site.has(selected),actions=site?dataCenterChoices(world).map(c=>({...c,title:c.commit,cost:0})):tileActions(world,selected);
+ const t=world.tiles[selected],name=t.family&&t.type==='developed'?familyLabel(t):t.dataCenter?'Data center':t.type==='marsh'&&t.nutria?'Marsh grazed by nutria':t.hyacinth?'Hyacinth mat':TYPES[t.type],site=scene.site.has(selected),actions=site?dataCenterChoices(world).map(c=>({...c,title:c.commit,cost:0})):tileActions(world,selected);
  node.innerHTML='<p><b></b></p>';node.querySelector('b').textContent=site?'Proposed data center':name;
  for(const x of actions){const b=document.createElement('button');b.className='act';b.textContent=x.title;b.disabled=x.effort>world.effort||x.cost>world.funds;
-  b.onclick=()=>{const was=structuredClone(world),r=site?decideDataCenter(world,x.id):performTileAction(world,x.id,selected);if(r.ok)before=was;else world=was;rebuild();text();draw();say(r.message);save()};
+  b.onclick=()=>{if(world.support?.removed)return;const was=structuredClone(world),r=site?decideDataCenter(world,x.id):performTileAction(world,x.id,selected);if(r.ok)before=was;else world=was;rebuild();text();draw();say(r.message);save()};
   const s=document.createElement('small');s.innerHTML=`<b>${x.effort}</b> effort`+(x.cost?`, <b>${x.cost}</b> funds`:'');node.append(b,s)}
  if(!actions.length){const s=document.createElement('p');s.textContent=site?dataCenterAuthority(world):`The ${role.name} has nothing to do here this season.`;node.append(s)}
+ // Say which of the two is short: effort waits for the season to end, funds can come from a grant.
+ const shortFunds=actions.some(x=>x.cost>world.funds),shortEffort=actions.some(x=>x.effort>world.effort&&!(x.cost>world.funds));
+ if(shortFunds||shortEffort){const p=document.createElement('p');p.className='short';
+  const parts=[];
+  if(shortEffort)parts.push(`Not enough effort: it refills to ${effortCapacity(world)} when the season ends. Grants add funds, not effort.`);
+  if(shortFunds)parts.push(grantOpen()?'Not enough funds. A grant application is open: it pays 6 funds now.':`Not enough funds. They come in when the season ends (local taxes 3, the state 12 each spring)${grantKey()?'; this year’s grant has been used':''}.`);
+  p.textContent=parts.join(' ');node.append(p);
+  if(shortFunds&&grantOpen()){const b=document.createElement('button');b.className='act';b.textContent='See grants';b.onclick=()=>openGrants(app);node.append(b)}}
 }
 let quiet;function say(m){$('#status').textContent=m??'';clearTimeout(quiet);quiet=setTimeout(()=>$('#status').textContent='',5000)}
 function choose(i){selected=i;text();draw()}
@@ -411,7 +443,16 @@ $('#end').onclick=endSeason;
 $('#still').onclick=()=>{motion=!motion;text();draw()};
 $('#undo').onclick=()=>{if(!before)return;world=before;before=null;rebuild();text();draw();save();say('Last action undone.')};
 $('#where').onclick=()=>{showWhere=!showWhere;if(showWhere&&view!=='now'){view='now';rebuild()}text();draw();
- if(showWhere)say(`${scene.where.length} places you can act. They glow gold.`);else say('')};
+ if(showWhere)say(whereText());else say('')};
+// What the two tiers of light mean this season, in one line.
+function whereText(){
+ const n=k=>world.tiles.filter(t=>t[k]).length,plural=(c,one,many)=>`${c} ${c===1?one:many}`;
+ const parts=[n('hyacinth')&&plural(n('hyacinth'),'hyacinth mat','hyacinth mats'),n('nutria')&&plural(n('nutria'),'nutria tile','nutria tiles'),
+  scene.site.size&&'the proposed data center',scene.housing.size&&plural(scene.housing.size,'marked parcel','marked parcels')].filter(Boolean);
+ const mine=scene.where.filter(i=>scene.urgent.has(i)).length,gold=scene.where.length-mine;
+ const event=parts.length?`Coral: ${parts.join(', ')}${mine?` (${mine} yours to act on)`:', which your role cannot act on'}. `:'';
+ return `${event}Gold: ${plural(gold,'other place','other places')} you can act.`;
+}
 $('#wide').onclick=()=>{
  if(!scene||veil)return;if(!wide)near0={camX,camY};wide=!wide;hover=-1;resize();
  // Coming back in: to the chosen tile if there is one, otherwise to where you were.
@@ -430,13 +471,13 @@ const planCanvas=$('#plan');
 function drawPlan(){
  planCanvas.hidden=!plan;if(!plan||!scene)return;
  document.documentElement.style.setProperty('--plan-top',Math.ceil($('#table').getBoundingClientRect().bottom+64)+'px');
- const pg=planCanvas.getContext('2d'),{width,height}=planCanvas,lit=showing()?scene.where:[];
- if(scene.reading)drawReading(pg,scene.w,scene.reading,lens,width,height,{large:true,selected,eligibleTiles:lit});
- else if(scene.ecology||scene.sediment)drawField(pg,scene.w,width,height,{layer:lens,ecology:scene.ecology,ecologySpecies:species,sediment:scene.sediment,risk:scene.ecology?.protection?.risk??[],showRisk:species==='protection',selected,eligibleTiles:lit});
- else drawField(pg,scene.w,width,height,{showRisk:view!=='now',selected,eligibleTiles:lit,proposalTiles:view==='now'?[...scene.site]:[],housingTiles:view==='now'?[...scene.housing]:[]});
+ const pg=planCanvas.getContext('2d'),{width,height}=planCanvas,lit=showing()?scene.where.filter(i=>!scene.urgent.has(i)):[],urgentTiles=showing()?[...scene.urgent]:[];
+ if(scene.reading)drawReading(pg,scene.w,scene.reading,lens,width,height,{large:true,selected,eligibleTiles:lit,urgentTiles});
+ else if(scene.ecology||scene.sediment)drawField(pg,scene.w,width,height,{layer:lens,ecology:scene.ecology,ecologySpecies:species,sediment:scene.sediment,risk:scene.ecology?.protection?.risk??[],showRisk:species==='protection',selected,eligibleTiles:lit,urgentTiles});
+ else drawField(pg,scene.w,width,height,{showRisk:view!=='now',selected,eligibleTiles:lit,urgentTiles,proposalTiles:view==='now'?[...scene.site]:[],housingTiles:view==='now'?[...scene.housing]:[]});
 }
 const planTile=e=>{const r=planCanvas.getBoundingClientRect();return at(Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H))};
-planCanvas.onclick=e=>{const i=planTile(e);if(i>=0)choose(i)};
+planCanvas.onclick=e=>{const i=planTile(e);if(i>=0){choose(i);lookAt(i%W,Math.floor(i/W));draw()}};
 planCanvas.onkeydown=e=>canvas.onkeydown(e);
 $('#planBtn').onclick=()=>{plan=!plan;text();draw();(plan?planCanvas:canvas).focus({preventScroll:true})};
 $('#lens').innerHTML=`<option value="land">Landscape</option><option value="ecology">Ecology</option><option value="sediment">Sediment</option><optgroup label="Readings">${READINGS.map(r=>`<option value="${r.key}">${r.name}</option>`).join('')}</optgroup>`;

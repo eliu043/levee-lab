@@ -125,7 +125,7 @@ function headsFor(world,level){
  return surge.heads;
 }
 
-export function drawField(g,world,width,height,{layer='land',sediment=null,risk=[],showRisk=true,selected=-1,valid=true,eligibleTiles=[],restorationSites=null,proposalTiles=[],housingTiles=[],lastActionTiles=[],comparison=null,ecology=null,ecologySpecies='foodweb'}={}){
+export function drawField(g,world,width,height,{layer='land',sediment=null,risk=[],showRisk=true,selected=-1,valid=true,eligibleTiles=[],urgentTiles=[],restorationSites=null,proposalTiles=[],housingTiles=[],lastActionTiles=[],comparison=null,ecology=null,ecologySpecies='foodweb'}={}){
  const sig=designedSignature(world)+'|'+world.tiles.map(t=>t.salt?.[0]??'').join('');
  if(!cache||cache.sig!==sig||cache.world!==world||cache.width!==width)cache={sig,world,width,canvas:renderBase(world,width,height)};
  g.clearRect(0,0,width,height);g.imageSmoothingEnabled=false;g.drawImage(cache.canvas,0,0,width,height);
@@ -173,6 +173,8 @@ export function drawField(g,world,width,height,{layer='land',sediment=null,risk=
   for(const i of comparison.exposedDevelopment){ring(i,accents.threat,S*.12);const t=T(i);g.fillStyle=accents.threat;g.fillRect(t.x*S+S*.4,t.y*S+S*.22,S*.2,S*.36);g.fillStyle=accents.cream;g.fillRect(t.x*S+S*.46,t.y*S+S*.28,S*.08,S*.16);g.fillRect(t.x*S+S*.46,t.y*S+S*.48,S*.08,S*.06)}
  }
  for(const i of eligibleTiles){const t=T(i),x=t.x*S+S*.3,y=t.y*S+S*.3;g.fillStyle=accents.ink;g.fillRect(x,y,S*.4,S*.4);g.fillStyle=accents.you;g.fillRect(x+S*.08,y+S*.08,S*.24,S*.24)}
+ // This season's event tiles: the whole tile in coral with an ink frame, above the gold squares.
+ for(const i of urgentTiles){const t=T(i),x=t.x*S,y=t.y*S,b=Math.max(1,Math.round(S*.12));g.fillStyle=accents.ink;g.fillRect(x,y,S,S);g.fillStyle='#ff6a4d';g.fillRect(x+b,y+b,S-2*b,S-2*b)}
  if(restorationSites)for(const [i,site] of restorationSites){const t=T(i),x=t.x*S+S*.14,y=t.y*S+S*.14,s=S*.72;
   g.fillStyle=accents.ink;g.fillRect(x,y,s,s);
   if(site.counts){g.fillStyle='#1f8a3a';g.fillRect(x+S*.08,y+S*.08,s-S*.16,s-S*.16);g.fillStyle='#fffdf6';g.fillRect(x+s/2-S*.05,y+S*.18,S*.1,s-S*.36);g.fillRect(x+S*.18,y+s/2-S*.05,s-S*.36,S*.1)}

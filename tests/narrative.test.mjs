@@ -5,7 +5,7 @@ import {createPlaceWorld,advanceSeason,stats,REVIEW_SEASON,marshHelped,tileActio
 import {prologue,seasonCard,outsideTheLine,storyStart,familyVoice,ecologistReach} from '../dist/narrative.mjs';
 import {plural} from '../dist/families.mjs';
 const preserve=JSON.parse(fs.readFileSync(new URL('../dist/data/playable-places.json',import.meta.url))).places.find(p=>p.id==='preserve');
-const world=(role,seed='reed-001')=>createPlaceWorld(preserve,seed,role);
+const world=(role,seed='reed-004')=>createPlaceWorld(preserve,seed,role);
 
 test('the prologue states the line with the model’s own numbers',()=>{
  const w=world('planner'),p=prologue(w),out=outsideTheLine(w);

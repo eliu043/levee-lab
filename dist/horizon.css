@@ -99,6 +99,10 @@ body.opening :is(#sheet,#sun,#end,#look,#legend){display:none}
 #menu>div button:hover{background:var(--ink);color:var(--pale)}
 .who #grants{border:var(--px) solid var(--ink);background:var(--pale);padding:3px 12px;cursor:pointer}
 .who #grants:hover{background:var(--ink);color:var(--pale)}
+.who #grants.open{background:var(--gold)}
+.who #grants{white-space:nowrap}
+#purse .low{color:var(--threat)}
+#place p.short{color:var(--threat);margin:6px 0 4px;max-width:46em}
 
 #look{align-items:center}
 #look .lens{display:flex;align-items:center;gap:6px;background:var(--pale);border:var(--px) solid var(--ink);padding:0 0 0 10px}
@@ -156,3 +160,16 @@ body.opening :is(#sheet,#sun,#end,#look,#legend){display:none}
 #legend .key-line{display:flex;gap:8px;align-items:flex-start}
 #legend .swatch{flex:none;width:calc(5*var(--px));height:calc(5*var(--px));margin-top:2px;border:var(--px) solid var(--ink)}
 body.lens-on #plan{left:calc(32px + min(340px,40vw));transform:none}
+/* Phones: the who row wraps under the End button, the table drops its middle columns, and the toolbar
+   stacks in two rows along the bottom. */
+@media (max-width:600px){
+ .who{flex-wrap:wrap;gap:6px 12px;padding-right:0;margin-top:34px}
+ .who button{margin-left:0}
+ #end{top:8px;right:12px;left:auto}
+ #sheet table :is(th,td):nth-child(2),#sheet table :is(th,td):nth-child(3){display:none}
+ #look{left:8px;right:8px;bottom:8px;gap:6px}
+ #look .lens-group{width:100%;margin-right:0}
+ #look .lens{flex:1;min-width:0}#look select{max-width:none;min-width:0;flex:1}
+ #status{bottom:110px}
+ #card .almanac{grid-template-columns:repeat(3,1fr)}#card .almanac li{border-bottom:var(--px) solid var(--rule)}
+}

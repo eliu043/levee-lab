@@ -11,7 +11,7 @@ export const mix=(a,b,f)=>{const A=hex(a),B=hex(b);return `rgb(${A.map((v,k)=>Ma
 const GROUND={water:'#e2edf0',levee:'#1f2a5c',land:'#ece9df'};
 const ground=(t,large)=>t.type==='water'?GROUND.water:t.type==='levee'?(large?'#c9ccd9':GROUND.levee):GROUND.land;
 
-export function drawReading(g,world,data,key,width,height,{large=false,selected=-1,valid=true,changed=null,eligibleTiles=[]}={}){
+export function drawReading(g,world,data,key,width,height,{large=false,selected=-1,valid=true,changed=null,eligibleTiles=[],urgentTiles=[]}={}){
  const r=READINGS.find(x=>x.key===key),vals=data.values[key],counts=data.counts[key],S=width/WIDTH;
  const focus=changed?.length?new Set(changed):null;
  g.save();g.imageSmoothingEnabled=false;g.fillStyle='#f6f4ee';g.fillRect(0,0,width,height);
@@ -25,6 +25,8 @@ export function drawReading(g,world,data,key,width,height,{large=false,selected=
  if(large){
   defenseLine(g,world,S,width,accents.ink);
   for(const i of eligibleTiles){const t=world.tiles[i],x=t.x*S+S*.3,y=t.y*S+S*.3;g.fillStyle=accents.ink;g.fillRect(x,y,S*.4,S*.4);g.fillStyle=accents.you;g.fillRect(x+S*.08,y+S*.08,S*.24,S*.24)}
+ // This season's event tiles: the whole tile in coral with an ink frame, above the gold squares.
+ for(const i of urgentTiles){const t=world.tiles[i],x=t.x*S,y=t.y*S,b=Math.max(1,Math.round(S*.12));g.fillStyle=accents.ink;g.fillRect(x,y,S,S);g.fillStyle='#ff6a4d';g.fillRect(x+b,y+b,S-2*b,S-2*b)}
   if(focus){g.strokeStyle=accents.ink;g.lineWidth=Math.max(1,S*.06);for(const i of focus){const t=world.tiles[i];g.strokeRect(t.x*S+S*.05,t.y*S+S*.05,S*.9,S*.9)}}
  }
  if(selected>=0){const t=world.tiles[selected];

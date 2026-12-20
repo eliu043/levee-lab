@@ -52,6 +52,8 @@ export function prologue(w){
 const PLACE={
  'data-center':'The developed edge',
  tide:'The ridge road, outside the line',
+ 'nutria-bank':'The marsh edge',
+ 'hyacinth-bloom':'The fresh ponds',
  review:'The parish hall'
 };
 
@@ -67,10 +69,10 @@ export function familyVoice(w){
   let text;
   if(n.what==='sold-outside')text='The family has sold the house. An outside buyer is raising it on new piers, for tenants who have not yet arrived.';
   else if(cause?.deeper!=null)text=`The water entered the house ${depthText(cause.deeper)} higher than it would have, because the lot next door was raised on fill this year.`;
-  else if(cause)text='This street had not flooded before the lot next door was raised on fill. This winter the water reached the house.';
+  else if(cause)text='This street had not flooded before the lot next door was raised on fill. This year the water reached the house.';
   else if(n.what==='selling'&&last?.why==='unrepaired')text='The family waited through the season for repairs that did not come, and the house is now for sale.';
   else if(f.floods>=2)text=`This is the ${ordinal(f.floods)} time the water has entered the house, and each time the floors have had to be taken up.`;
-  else if(n.what==='selling')text='After a winter like this one, the family has decided not to stay, and the house is for sale.';
+  else if(n.what==='selling')text='After a season like this one, the family has decided not to stay, and the house is for sale.';
   else text='The water rose over the front step and into the house. The family is waiting for the floor to be repaired.';
   return {text,who};
  }
@@ -102,15 +104,15 @@ export function seasonCard(w){
   supportSentence(w),
   ...(w.role==='ecologist'?[ecologistReach(w)]:[]),
   `Counted ${PROJECTION_YEARS} years ahead, your charter stands at ${progress} of ${role.target}.`,
-  left===1?'The parish will hear your work at the end of this season.':`The parish will hear your work in ${left} seasons.`
+  left<=0?null:left===1?'The parish will hear your work at the end of this season.':`The parish will hear your work in ${left} seasons.`
  ];
  return {
   title:`${SEASONS[w.season%4]} · Year ${Math.floor(absSeason(w)/4)+1}`,
   place:PLACE[w.forecast?.type]??'Barataria Preserve',
   ahead:w.forecast?.name??'',
-  lines,
+  lines:lines.filter(Boolean),
   voice:familyVoice(w),
   // The scene for event-art.mjs: the houses, the for-sale signs, the water, and who still comes to the hall.
-  art:{type:w.forecast?.type,state:{homes:now.homes,selling,level:Math.min(1,.4+Math.max(0,lost)/80),people:Math.round(supportTotal(w)/3)}}
+  art:{type:w.forecast?.type,state:{homes:now.homes,selling,nutria:w.tiles.filter(t=>t.nutria).length,mats:w.tiles.filter(t=>t.hyacinth).length,level:Math.min(1,.4+Math.max(0,lost)/80),people:Math.round(supportTotal(w)/3)}}
  };
 }

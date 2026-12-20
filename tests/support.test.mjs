@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createPlaceWorld,advanceSeason,floodOutlook,WINTER_LEVEL,performTileAction,tileActions,inheritWorld,ensureSupport} from '../dist/island-model.mjs';
+import {createPlaceWorld,advanceSeason,floodOutlook,WINTER_LEVEL,performTileAction,tileActions,inheritWorld,ensureSupport,preserveSchedule} from '../dist/island-model.mjs';
 import {GROUP_START,REMOVED_AT,supportTotal,supportSentence,groupSentence} from '../dist/support.mjs';
 const preserve=JSON.parse(fs.readFileSync(new URL('../dist/data/playable-places.json',import.meta.url))).places.find(p=>p.id==='preserve');
-const world=(role,seed='reed-001')=>createPlaceWorld(preserve,seed,role);
+const world=(role,seed='reed-004')=>createPlaceWorld(preserve,seed,role);
 const year=w=>{for(let s=0;s<4;s++)advanceSeason(w)};
 const toWinter=w=>{for(let s=0;s<3;s++)advanceSeason(w)};
 const all=(w,id)=>{let n=0;for(let i=0;i<w.tiles.length;i++)if(tileActions(w,i).some(a=>a.id===id)&&performTileAction(w,id,i).ok)n++;return n};
 
 test('doing nothing keeps the seat for every role, but only just',()=>{
- for(const seed of ['reed-001','heron','egret-7'])for(const role of ['ecologist','planner','developer']){
+ for(const seed of ['reed-004','heron','egret-7'])for(const role of ['ecologist','planner','developer']){
   const w=world(role,seed);year(w);const sup=ensureSupport(w),total=supportTotal(w);
   assert.equal(sup.removed,null,`${seed} ${role}`);
   assert.ok(total>REMOVED_AT&&total<=REMOVED_AT+6,`${seed} ${role} ends at ${total}`);
@@ -46,7 +46,7 @@ test('repairs and buyouts win back the families outside the line',()=>{
 });
 
 test('an Ecologist who restores and clears holds the fishing families, though not the families outside the line',()=>{
- for(const seed of ['reed-001','heron']){
+ for(const seed of ['reed-004','heron']){
   const idle=world('ecologist',seed),w=world('ecologist',seed);
   for(let s=0;s<4;s++){all(w,'clear');all(w,'restore');advanceSeason(idle);advanceSeason(w)}
   const g=ensureSupport(w).groups,gi=ensureSupport(idle).groups;
@@ -65,11 +65,12 @@ test('your own fill that deepens the neighbours’ water costs support; outside 
  const site=sites.find(i=>{const c=structuredClone(w);performTileAction(c,'build',i);toWinter(c);return blamed(c)});
  assert.ok(site!=null,'some fill of yours deepens a flooded street');
  performTileAction(w,'build',site);toWinter(w);assert.ok(blamed(w));
- const e=world('ecologist','egret-7');toWinter(e);
+ // A year that builds the data center before the high water, so its fill is in the water's way.
+ const e=world('ecologist','egret-3');assert.ok(preserveSchedule(e).indexOf('data-center')<preserveSchedule(e).indexOf('tide'));toWinter(e);
  const h=ensureSupport(e).history;
  assert.ok(h.at(-1).groups.families.reasons.some(r=>r.d===0&&/approved outside your authority/.test(r.why)));
  assert.ok(!h.at(-1).groups.families.reasons.some(r=>/^your fill made/.test(r.why)));
- assert.ok(h[1].groups.taxbase.reasons.some(r=>r.d>0&&/property value rose/.test(r.why)),'the data center raised property value in summer');
+ assert.ok(h[preserveSchedule(e).indexOf('data-center')].groups.taxbase.reasons.some(r=>r.d>0&&/property value rose/.test(r.why)),'the data center raised property value the season it was built');
 });
 
 test('support at the floor removes you, and nothing moves it after that',()=>{

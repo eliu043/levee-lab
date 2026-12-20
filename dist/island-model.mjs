@@ -7,7 +7,7 @@ import {createFamilies,plural,sinceLabel,ordinal} from './families.mjs';
 export const WIDTH=36,HEIGHT=30;
 export const SEASONS=['Spring','Summer','Autumn','Winter'];
 export const TYPES={water:'Water',mud:'Mud',sand:'Sand',developed:'Developed',levee:'Levee',forest:'Forest',marsh:'Marsh',meadow:'Open land',unknown:'Unclassified'};
-export const REVIEW_SEASON=4, WINTER_LEVEL=2.3, DATA_CENTER_FUNDS=24, DATA_CENTER_TILES=12, NUTRIA_OUTBREAK_TILES=8;
+export const REVIEW_SEASON=4, WINTER_LEVEL=2.3, DATA_CENTER_FUNDS=24, DATA_CENTER_TILES=12, NUTRIA_OUTBREAK_TILES=8, HYACINTH_BLOOM_TILES=6;
 // The levee paradox (see DESIGN.md). Sediment reaches marsh only from a diversion, through water,
 // marsh and mud, never across a levee. Starved marsh at the open-water edge drowns. Game units.
 export const DATA_CENTER_PAD=1.9;
@@ -311,25 +311,58 @@ function nutriaOutbreak(w,level){
  }
  return {type:'nutria-bank',name:'Nutria outbreak',text:'Nutria threaten marsh used by American alligators. Clear the affected pockets before the season changes. Each clearing action covers up to three connected infested tiles.',level};
 }
-function preserveForecast(w){
- switch(w.season){
-  case 0: return nutriaOutbreak(w,1.25);
-  case 1:{
-   const exposed=new Set(winterFlood(w).exposed),{heads}=floodFrom(w,waterFields(w),WINTER_LEVEL);
-   const sites=w.tiles.flatMap((_,i)=>{
-    if(!dataCenterLand(w,i)||!neighbors(i).some(j=>w.tiles[j].originalHome))return [];
-    const site=connectedTiles(i,j=>dataCenterLand(w,j),DATA_CENTER_TILES);
-    return site.length===DATA_CENTER_TILES?[site]:[];
-   });
-   // The proposal lands on the exposed edge: beside exposed homes, where a standard pad would flood.
-   const exposedEdge=sites.filter(site=>site.some(i=>neighbors(i).some(j=>exposed.has(j)))&&site.some(i=>heads[i]>DATA_CENTER_PAD));
-   const candidates=exposedEdge.length?exposedEdge:sites;
-   const site=candidates[Math.floor(random(w)*candidates.length)]??[];
-   return {type:'data-center',name:'Data center proposal',text:site.length?'Select the red-outlined footprint to decide before fall.':'The proposal found no eligible site along the developed edge.',level:1.1,site,footprint:DATA_CENTER_TILES,funds:DATA_CENTER_FUNDS};
-  }
-  case 2: return {type:'tide',name:'Winter high water',text:'Winter high water puts the low developed edge to the test. Red marks exposure. Build barriers or raise homes before winter lands.',level:WINTER_LEVEL};
-  case 3: return {type:'review',name:'Spring review',text:'One season to finish your charter and repair flood damage. Your map and all three indices will be saved to the archive.',level:1.1};
+// Mats of water hyacinth on the fresh water. A mat shades out the fish and dragonfly habitat beneath it
+// and stays until cleared; through this season every mat also spreads to any open fresh water beside it.
+// The preserve's fresh water is mostly small separate ponds, so each mat is usually its own clearing job.
+function hyacinthBloom(w,level){
+ const open=i=>{const t=w.tiles[i];return t.type==='water'&&t.salt==='fresh'&&t.kind!=='sea'&&!t.hyacinth};
+ // Only the fresh water takes it: most of the preserve's open water is brackish, so a bloom here stays small.
+ if(w.tiles.filter((_,i)=>open(i)).length<HYACINTH_BLOOM_TILES*2)return null;
+ let anchors=w.tiles.flatMap((_,i)=>open(i)?[i]:[]);
+ for(let remaining=HYACINTH_BLOOM_TILES;remaining>0&&anchors.length;){
+  const start=anchors[Math.floor(random(w)*anchors.length)];
+  const pocket=connectedTiles(start,open,Math.min(3,remaining));
+  for(const i of pocket)w.tiles[i].hyacinth=true;
+  remaining-=pocket.length;
+  anchors=anchors.filter(i=>open(i));
  }
+ return {type:'hyacinth-bloom',name:'Hyacinth bloom',text:'Water hyacinth has matted the fresh ponds and channels, shading out the habitat beneath. The mats stay until cleared, and spread to any open fresh water beside them. Each clearing action covers up to three connected tiles.',level};
+}
+// The preserve's year: three events before the spring review, dealt from the seed. Each year holds one
+// invasive outbreak, the data center decision and one high-water test. The water never comes first, so
+// there is always a season to prepare for it, and the outbreak always comes before the water: an outbreak
+// in the last season leaves the work of clearing it no season to earn the fishers' trust before the review.
+export const PRESERVE_DECK={
+ outbreak:['nutria-bank','hyacinth-bloom'],
+ orders:[['outbreak','data-center','tide'],['outbreak','tide','data-center'],['data-center','outbreak','tide']],
+ water:{1:'Tropical storm surge',2:'Winter high water'}
+};
+export function preserveSchedule(w){
+ const h=hashSeed(`${w.seed}:year:${w.generation??1}`);
+ const outbreak=PRESERVE_DECK.outbreak[h%2];
+ return PRESERVE_DECK.orders[(h>>>1)%PRESERVE_DECK.orders.length].map(k=>k==='outbreak'?outbreak:k);
+}
+const WATER_TEXT={
+ 1:'A tropical storm will push Gulf water up the bayous at the end of summer. Red marks exposure. Build barriers or raise homes before it lands.',
+ 2:'Winter high water puts the low developed edge to the test. Red marks exposure. Build barriers or raise homes before winter lands.'
+};
+function preserveForecast(w){
+ if(w.season>=REVIEW_SEASON-1)return {type:'review',name:'Spring review',text:'One season to finish your charter and repair flood damage. Your map and all three indices will be saved to the archive.',level:1.1};
+ const kind=preserveSchedule(w)[w.season];
+ if(kind==='tide')return {type:'tide',name:PRESERVE_DECK.water[w.season],text:WATER_TEXT[w.season],level:WINTER_LEVEL};
+ if(kind==='hyacinth-bloom')return hyacinthBloom(w,1.25)??nutriaOutbreak(w,1.25);
+ if(kind==='nutria-bank')return nutriaOutbreak(w,1.25);
+ const exposed=new Set(winterFlood(w).exposed),{heads}=floodFrom(w,waterFields(w),WINTER_LEVEL);
+ const sites=w.tiles.flatMap((_,i)=>{
+  if(!dataCenterLand(w,i)||!neighbors(i).some(j=>w.tiles[j].originalHome))return [];
+  const site=connectedTiles(i,j=>dataCenterLand(w,j),DATA_CENTER_TILES);
+  return site.length===DATA_CENTER_TILES?[site]:[];
+ });
+ // The proposal lands on the exposed edge: beside exposed homes, where a standard pad would flood.
+ const exposedEdge=sites.filter(site=>site.some(i=>neighbors(i).some(j=>exposed.has(j)))&&site.some(i=>heads[i]>DATA_CENTER_PAD));
+ const candidates=exposedEdge.length?exposedEdge:sites;
+ const site=candidates[Math.floor(random(w)*candidates.length)]??[];
+ return {type:'data-center',name:'Data center proposal',text:site.length?'Select the red-outlined footprint to decide before the season ends.':'The proposal found no eligible site along the developed edge.',level:1.1,site,footprint:DATA_CENTER_TILES,funds:DATA_CENTER_FUNDS};
 }
 export function proposalOpen(w){
  const event=w.forecast;return event.type==='data-center'&&!event.decision&&event.site.length===(event.footprint??3)&&event.site.every(i=>dataCenterLand(w,i));
@@ -660,7 +693,7 @@ export function advanceSeason(w,{continuous=false}={}){
  const additions=new Set(),grazed=new Set();
  for(let i=0;i<w.tiles.length;i++){
   const t=w.tiles[i];
-  if(t.hyacinth){if(t.type!=='water'||t.salt!=='fresh')t.hyacinth=false;else for(const j of neighbors(i))if(w.tiles[j].type==='water'&&w.tiles[j].salt==='fresh'&&!w.tiles[j].hyacinth&&random(w)<.4)additions.add(j)}
+  if(t.hyacinth){if(t.type!=='water'||t.salt!=='fresh')t.hyacinth=false;else for(const j of neighbors(i))if(w.tiles[j].type==='water'&&w.tiles[j].salt==='fresh'&&!w.tiles[j].hyacinth&&(event.type==='hyacinth-bloom'||random(w)<.4))additions.add(j)}
   if(t.nutria){if(t.type!=='marsh')t.nutria=false;else if(event.type==='nutria-bank'||random(w)<.35)grazed.add(i)}
  }
  for(const i of additions)w.tiles[i].hyacinth=true;
@@ -712,7 +745,7 @@ export function advanceSeason(w,{continuous=false}={}){
  // Undamaged homes provide modest revenue; the benefit competes with forest/land conversion.
  w.funds+=Math.min(4,w.tiles.filter(t=>t.type==='developed'&&!t.damaged&&!t.originalHome&&!t.dataCenter&&!t.backgroundHome).length);
  const funding=settleFunding(w);
- const eventResult=event.type==='nutria-bank'?`${grazed.size} marsh-edge tiles lost to nutria. `:event.type==='data-center'?outsideProject?`${outsideProject.message} `:`Proposal ${event.decision??'expired'}. `:'';
+ const eventResult=event.type==='nutria-bank'?`${grazed.size} marsh-edge tiles lost to nutria. `:event.type==='hyacinth-bloom'?(()=>{const left=w.tiles.filter(t=>t.hyacinth).length;return `${additions.size?`Hyacinth spread over ${additions.size} more fresh-water tile${additions.size===1?'':'s'}. `:''}${left?`${left} mat${left===1?' still shades':'s still shade'} the fresh water. `:'The mats were cleared. '}`})():event.type==='data-center'?outsideProject?`${outsideProject.message} `:`Proposal ${event.decision??'expired'}. `:'';
  w.lastEvent=`${event.name}: ${eventResult}${housingBuilt?`Developer built ${housingBuilt} housing tile${housingBuilt===1?'':'s'}. `:''}${arrived?(event.type==='hyacinth'?'A hyacinth patch arrived. ':'Nutria appeared in the marsh. '):''}${damage?`${damage} home${damage===1?'':'s'} damaged. `:'No new home damage. '}${grown?`${grown} mud tile${grown===1?'':'s'} became marsh. `:''}${delta.drowned.length?`${delta.drowned.length} starved marsh tile${delta.drowned.length===1?'':'s'} drowned. `:''}${delta.built.length?`The diversion built ${delta.built.length} new mud tile${delta.built.length===1?'':'s'}. `:''}${additions.size?`${additions.size} new hyacinth patches. `:''}Local funding +${funding.local}${funding.fisheries?` (−${funding.fisheries} downstream fisheries)`:''}.${funding.state?' State allocation +'+funding.state+'.':''}${funding.review?' '+funding.review:''}`;
  w.log.unshift({season:w.season,text:w.lastEvent});w.log=w.log.slice(0,12);w.forecast=rollEvent(w);
  delete w.housingPressure;ensureHousingPressure(w);

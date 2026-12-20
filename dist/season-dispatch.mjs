@@ -2,13 +2,14 @@
 // It reads game state; it never changes the rules in island-model.mjs.
 
 // The scenario year. Each stop names what resolves when that season ends.
-export const ALMANAC=[
- {season:0,label:'Spring',event:'Nutria graze'},
- {season:1,label:'Summer',event:'Data center'},
- {season:2,label:'Autumn',event:'High water'},
- {season:3,label:'Winter',event:'Last repairs'},
- {season:4,label:'Spring',event:'Review'}
-];
+// The year's stops, from the schedule the model deals from the seed (preserveSchedule).
+const STOP={'nutria-bank':'Nutria graze','hyacinth-bloom':'Hyacinth bloom','data-center':'Data center',tide:'High water'};
+const SEASON_LABEL=['Spring','Summer','Autumn','Winter','Spring'];
+export function almanac(schedule=['nutria-bank','data-center','tide']){
+ return [...schedule.map((kind,season)=>({season,label:SEASON_LABEL[season],event:kind==='tide'&&season===1?'Tropical storm':STOP[kind]})),
+  {season:3,label:'Winter',event:'Last repairs'},{season:4,label:'Spring',event:'Review'}];
+}
+export const ALMANAC=almanac();
 
 export const ONE_RULE='Water connects everything here. Marsh slows it, levees stop it, and homes sit in its path. Every action draws on one effort reserve that refills slowly, so you cannot do everything.';
 
@@ -20,14 +21,28 @@ export function premise(role){
  }[role]??'Steward this landscape through the year.';
 }
 
-export function briefing(role){
- return `You have four seasons at Barataria Preserve. Nutria graze the marsh at the end of spring, a data center is decided in summer, and high water tests the developed edge at the end of autumn. Spring brings the review, and the review looks 30 years ahead: your charter is judged on that future map.`;
+const WHAT={
+ 'nutria-bank':'nutria graze the marsh',
+ 'hyacinth-bloom':'water hyacinth mats the fresh water',
+ 'data-center':'a data center is decided',
+ tide:'high water tests the developed edge'
+};
+const WHEN=['at the end of spring','in summer','at the end of autumn'];
+// schedule: the model's preserveSchedule(world). Without one (before a run is dealt), the year is described in general.
+export function briefing(role,schedule=null){
+ const year=schedule
+  ?schedule.map((kind,season)=>`${kind==='tide'&&season===1?'a tropical storm surge tests the developed edge':WHAT[kind]} ${kind==='data-center'?WHEN[season].replace('at the end of','by the end of'):WHEN[season]}`)
+  :null;
+ const told=year?`${year[0][0].toUpperCase()}${year[0].slice(1)}, ${year[1]}, and ${year[2]}.`
+  :'Each year deals the same three trials in a different order: an invasive outbreak, a data center decision and a high-water test.';
+ return `You have four seasons at Barataria Preserve. ${told} Spring brings the review, and the review looks 30 years ahead: your charter is judged on that future map.`;
 }
 
 // Honest footnotes: what is sourced and what is a game setting, shown where the event lands.
 const EVIDENCE={
  'nutria-bank':'Nutria are an introduced rodent documented at the Preserve (National Park Service). Outbreak size and grazing timing are game settings.',
  nutria:'Nutria are documented at the Preserve (National Park Service). Where and when they appear is a game setting.',
+ 'hyacinth-bloom':'Water hyacinth is an invasive floating plant documented in the Preserve’s bayous (National Park Service). Where the mats appear, and that they grow only in the water this map marks as fresh, are game settings.',
  hyacinth:'Water hyacinth is an invasive floating plant in Louisiana waterways. Its arrival and spread rates here are game settings.',
  'data-center':'The data center is a fictional proposal. Its footprint sits on real NOAA C-CAP 2021 land-cover tiles beside existing development.',
  tide:'Levee lines come from a USACE snapshot and terrain from NOAA C-CAP 2021. Marsh slowing a surge is documented, though by how much varies widely; here the water level, elevations and loss rates are game assumptions, not a flood forecast.',

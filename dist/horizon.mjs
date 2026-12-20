@@ -513,6 +513,9 @@ $('#openArchive').onclick=()=>{$('#menu').open=false;openArchive(app)};
 $('#openGuide').onclick=()=>{$('#menu').open=false;openGuide()};
 $('#openKey').onclick=()=>{$('#menu').open=false;openKey(app)};
 $('#grants').onclick=()=>openGrants(app);
+// The menu closes on any press outside it, and on Escape.
+document.addEventListener('pointerdown',e=>{if($('#menu').open&&!$('#menu').contains(e.target))$('#menu').open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#menu').open){$('#menu').open=false;$('#menu summary').focus()}});
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>({guide:openGuide,archive:()=>openArchive(app)})[b.dataset.open]());
 addEventListener('resize',resize);
 try{

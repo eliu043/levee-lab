@@ -9,7 +9,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 #land.dragging{cursor:grabbing}
 #land:focus-visible{outline:var(--px) solid var(--ink);outline-offset:calc(var(--px)*-1)}
 #sheet{position:fixed;left:clamp(12px,2.6vw,44px);top:clamp(10px,2vh,22px);right:clamp(140px,14vw,230px);pointer-events:none}
-#sheet :is(button,select,tr,label){pointer-events:auto}
+#sheet :is(button,select,tr,label,summary,#purse>span){pointer-events:auto}
+/* The sheet sits above the clock and the End button, so the menu can drop down over them. */
+#sheet{z-index:3}
 button,select{font:inherit;color:inherit;border-radius:0}
 .who{display:flex;align-items:center;gap:24px;margin:0 0 8px}
 .who select{border:0;border-bottom:var(--px) solid var(--ink);background:transparent;font-weight:600;padding:2px 4px}

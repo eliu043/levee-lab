@@ -63,3 +63,96 @@ tr.on td.bad{color:#ffb199}
 :is(button,select):focus-visible{outline:var(--px) solid var(--gold);outline-offset:0}
 @media (max-width:1100px){#purse i{display:none}}
 @media (max-width:900px){.who{gap:12px}#purse{flex-wrap:wrap}#sheet{right:12px}#sun{display:none}#end{top:8px;right:12px;transform:none}.who{padding-right:150px}th,td,tbody th button{padding-inline:6px}td,tbody th,thead th{font-size:19px}}
+
+/* ---- Layered on: the opening, the menu, lenses, the plan, and the cards' longer content ---- */
+body.opening :is(#sheet,#sun,#end,#look,#legend){display:none}
+#opening{position:fixed;left:clamp(12px,2.6vw,44px);top:clamp(10px,2vh,22px);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:18px 22px;background:var(--pale);border:var(--px) solid var(--ink)}
+.eyebrow{margin:0 0 6px;font-size:20px;color:var(--soft);text-transform:uppercase;letter-spacing:1px}
+#opening h1{margin:0 0 6px;font-size:44px;font-weight:400;line-height:.9}
+#opening h2{margin:14px 0 6px;font-size:30px;font-weight:400;line-height:1}
+#opening p{margin:0 0 8px;line-height:1.1}
+#opening .hint{color:var(--soft)}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.roles button span{font-size:18px}
+.roles button,.start-from button,.archive-list button,.grant{display:flex;flex-direction:column;gap:4px;text-align:left;border:var(--px) solid var(--rule);background:transparent;padding:8px 10px;cursor:pointer;line-height:1}
+.roles button span,.start-from small,.archive-list small,.grant span,.grant small{font-size:19px;color:var(--soft)}
+.roles button b{font-weight:400;font-size:24px}.start-from b,.archive-list b,.grant b{font-weight:400;font-size:26px}
+:is(.roles,.start-from,.archive-list) button[aria-pressed=true]{border-color:var(--ink);background:var(--gold)}
+:is(.roles,.start-from,.archive-list) button[aria-pressed=true] :is(span,small){color:var(--ink)}
+.start-from{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.start-from .eyebrow{grid-column:1/-1;margin:0}
+.begin{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
+.begin button,.seed button,.more button,#card .grant{border:var(--px) solid var(--ink);background:var(--pale);padding:3px 12px;cursor:pointer}
+.begin .act{background:var(--gold);font-size:30px}
+.seed{margin:6px 0;color:var(--soft)}.seed summary{cursor:pointer}.seed label{margin-right:8px}
+.seed input{font:inherit;width:9em;border:0;border-bottom:var(--px) solid var(--ink);background:transparent;color:var(--ink)}
+.seed p{font-size:19px}
+.more{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.more a{color:var(--ink)}
+:is(.begin,.seed,.more) button:hover,.archive-list button:hover,.roles button:hover{background:var(--ink);color:var(--pale)}
+:is(.roles,.archive-list) button:hover :is(span,small){color:var(--pale)}
+
+.who b#roleName{font-weight:400;text-shadow:1px 0 currentColor}
+#menu{position:relative}
+#menu summary{list-style:none;border:var(--px) solid var(--ink);background:var(--pale);padding:3px 12px;cursor:pointer}
+#menu summary::-webkit-details-marker{display:none}
+#menu[open] summary,#menu summary:hover{background:var(--ink);color:var(--pale)}
+#menu>div{position:absolute;right:0;top:calc(100% + 4px);z-index:2;display:flex;flex-direction:column;min-width:220px;border:var(--px) solid var(--ink);background:var(--pale)}
+#menu>div button{border:0;background:none;text-align:left;padding:6px 12px;cursor:pointer}
+#menu>div button:hover{background:var(--ink);color:var(--pale)}
+.who #grants{border:var(--px) solid var(--ink);background:var(--pale);padding:3px 12px;cursor:pointer}
+.who #grants:hover{background:var(--ink);color:var(--pale)}
+
+#look{align-items:center}
+#look .lens{display:flex;align-items:center;gap:6px;background:var(--pale);border:var(--px) solid var(--ink);padding:0 0 0 10px}
+#look select{border:0;border-left:var(--px) solid var(--ink);background:var(--pale);padding:3px 8px;cursor:pointer}
+#look #planBtn[aria-pressed=true]{background:var(--ink);color:var(--pale)}
+
+/* The plan sits in the land's place, as large as fits under the table. */
+#plan{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--plan-top,260px));height:calc(100vh - var(--plan-top,260px) - 70px);max-width:calc(100vw - 24px);aspect-ratio:1152/960;object-fit:contain;image-rendering:pixelated;border:var(--px) solid var(--ink);background:#f6f4ee;cursor:pointer}
+#plan:focus-visible{outline:var(--px) solid var(--gold)}
+
+#legend{position:fixed;left:16px;bottom:64px;width:min(340px,40vw);padding:10px 14px;background:var(--pale);border:var(--px) solid var(--ink)}
+#legend b{display:block;font-weight:400;font-size:26px;margin-bottom:6px}
+#legend .ramp{display:block;height:calc(4*var(--px));border:var(--px) solid var(--ink)}
+#legend .ends{display:flex;justify-content:space-between;font-size:19px;color:var(--soft)}
+#legend p{margin:6px 0 0;line-height:1.05}#legend .about{font-size:19px;color:var(--soft)}
+
+#card.wide{width:min(940px,calc(100vw - 32px))}
+#card .eyebrow{margin-bottom:4px}
+#card .art{display:block;width:100%;height:auto;image-rendering:pixelated;margin:0 0 14px;border:var(--px) solid var(--ink)}
+#card h3{margin:18px 0 8px;font-size:28px;font-weight:400}
+#card ul,#card ol{margin:0 0 12px;padding-left:22px;line-height:1.12}
+#card li{margin-bottom:5px}
+#card .lines li.past{color:var(--soft)}
+#card .note{color:var(--soft);font-size:20px}
+#card blockquote{margin:0 0 12px;padding:8px 14px;border-left:calc(2*var(--px)) solid var(--gold)}
+#card blockquote p{margin:0 0 4px}#card cite{color:var(--soft);font-style:normal}
+#card .almanac{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:0;list-style:none;border:var(--px) solid var(--rule)}
+#card .almanac li{display:flex;flex-direction:column;padding:6px 8px;margin:0;border-right:var(--px) solid var(--rule)}
+#card .almanac li:last-child{border-right:0}#card .almanac li.now{background:var(--gold)}#card .almanac span{font-size:19px;color:var(--soft)}
+#card .almanac li.now span{color:var(--ink)}
+#card table{margin:0 0 12px}#card td.good{color:#2f7a3a}#card td.bad{color:var(--threat)}
+#card .grant{width:100%;margin-bottom:8px}
+#card .grant:disabled{border-color:var(--rule);cursor:default;background:transparent}
+#card .grant:hover:not(:disabled){background:var(--ink);color:var(--pale)}#card .grant:hover:not(:disabled) :is(span,small){color:var(--pale)}
+#card .archive{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:14px;align-items:start}
+.archive-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.archive-detail canvas{width:100%;height:auto;image-rendering:pixelated;border:var(--px) solid var(--ink)}
+.archive-detail p{margin:6px 0 0}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}
+#card dt{display:flex;gap:8px;align-items:center}#card dd{margin:0;color:var(--soft)}
+#card dl.scores dd{color:var(--ink);font-size:30px}
+#card dl.key i{display:inline-block;width:calc(8*var(--px));height:calc(5*var(--px));border:var(--px) solid var(--ink);flex:none}
+#card dl.key i.gold{background:#ffd84f}#card dl.key i.stake{background:repeating-linear-gradient(90deg,var(--pale) 0 4px,var(--ink) 4px 8px)}
+#card dl.key i.water{background:#94d7cc}#card dl.key i.deep{background:#2f5f88}#card dl.key i.levee{background:#6ea34b;border-top-color:#c8b48a}
+#card a{color:var(--ink)}
+@media (max-width:900px){.roles{grid-template-columns:1fr}#card .archive{grid-template-columns:1fr}#look{flex-wrap:wrap;justify-content:flex-end;left:16px}}
+#look button{white-space:nowrap}
+#look select{max-width:14em}
+#status{left:auto;right:16px;bottom:64px}
+#look{left:16px;justify-content:flex-end}
+#look .lens-group{display:flex;gap:8px;margin-right:auto}
+#card .art{max-height:22vh;object-fit:cover;object-position:50% 70%}
+@media (max-width:1200px){#look{gap:6px}#look select{max-width:8.5em}#look button,#look .lens{padding-inline:8px}}
+#legend select{font:inherit;width:100%;margin:0 0 6px;border:var(--px) solid var(--ink);background:var(--pale);color:var(--ink);padding:2px 6px}
+#legend .key-line{display:flex;gap:8px;align-items:flex-start}
+#legend .swatch{flex:none;width:calc(5*var(--px));height:calc(5*var(--px));margin-top:2px;border:var(--px) solid var(--ink)}
+body.lens-on #plan{left:calc(32px + min(340px,40vw));transform:none}

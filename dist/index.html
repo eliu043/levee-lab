@@ -1,142 +1,44 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f0e4"><title>Wetland Commons · Levee Lab</title><link rel="stylesheet" href="island.css"><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="world.css?v=restoration-finder"></head><body class="designed-map">
-<header><a class="wordmark" href="./"><span class="logo-grid">▥</span> WETLAND COMMONS <small>A LEVEE LAB GAME</small></a><nav><button id="openArchive">Map archive</button><button id="rulesButton">Field guide</button><a href="barataria.html">Barataria study ↗</a></nav></header>
-<main><section class="title-row"><div><p class="eyebrow">WETLAND COMMONS</p><h1>A year at<br>Barataria Preserve</h1><p class="lede">Real marsh, forest and levees south of New Orleans. One year of nutria, a data center and winter water. Pick who you are.</p></div></section>
-<section id="setup" aria-label="Choose a role and begin">
-<canvas id="titleBackdrop" class="title-backdrop" width="144" height="120" aria-hidden="true"></canvas>
-<canvas id="preservePreview" class="title-map" width="1152" height="960" role="img" aria-label="Map of the Barataria Preserve study window. Yellow dots mark where the chosen role can act."></canvas>
-<nav class="title-nav" aria-label="More"><button data-proxy="#openArchive">Map archive</button><button data-proxy="#rulesButton">Field guide</button><a href="barataria.html">Barataria study ↗</a></nav>
-<div class="title-bottom">
-<div class="role-pick"><p class="eyebrow">CHOOSE WHO YOU ARE</p><div id="roles" class="role-grid"></div></div>
-<div class="scenario-setup title-begin"><p class="eyebrow">BARATARIA PRESERVE, LOUISIANA · FOUR SEASONS</p><h2 id="setupGoal"></h2><p id="setupPremise"></p><p id="setupHint" class="setup-hint"></p>
-<div id="startFrom" class="start-from" hidden></div><div class="start-row"><button id="start" class="primary act-now" disabled>Begin the year <span>→</span></button></div>
-<details class="seed-details"><summary>Event seed</summary><div class="seed-controls"><label>Seed <input id="seed" value="reed-001" maxlength="48"></label><button id="reroll">↻ New seed</button></div><p class="dispatch-note">The terrain is always the real preserve. The seed only changes where events land.</p></details>
-<p id="startupStatus" role="status">Loading the Preserve…</p>
-<button id="retryStartup" type="button" hidden>Reload game</button>
-<noscript><p>Levee Lab needs JavaScript to load the map and role choices.</p></noscript>
-<p id="setupSummary"></p></div>
-</div>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wetland Commons · Barataria Preserve</title>
+<link rel="stylesheet" href="horizon.css"></head>
+<body>
+<canvas id="land" tabindex="0" role="img" aria-label="The Barataria Preserve seen from the Gulf, looking north. Arrow keys move between tiles. Drag to travel across the land."></canvas>
+<canvas id="plan" width="1152" height="960" tabindex="0" role="img" aria-label="Plan of the Barataria Preserve, north at the top. Choose a tile; arrow keys move between tiles." hidden></canvas>
+<section id="opening" aria-labelledby="openingTitle" hidden>
+ <p class="eyebrow">Wetland Commons</p>
+ <h1 id="openingTitle">A year at Barataria Preserve</h1>
+ <p class="lede">Real marsh, forest and levees south of New Orleans. One year of nutria, a data center and winter water. Choose who you are.</p>
+ <div id="roles" class="roles" role="group" aria-label="Choose who you are"></div>
+ <h2 id="setupGoal"></h2><p id="setupHint" class="hint"></p>
+ <div id="startFrom" class="start-from" hidden></div>
+ <div class="begin"><button id="begin" class="act">Begin the year</button><button id="resume" hidden></button></div>
+ <details class="seed"><summary>Event seed</summary><label>Seed <input id="seed" value="reed-001" maxlength="48"></label><button id="reroll">New seed</button><p>The terrain is always the real preserve. The seed only changes where events land.</p></details>
+ <nav class="more" aria-label="More"><button data-open="guide">Field guide</button><button data-open="archive">Map archive</button><a href="barataria.html">Barataria study ↗</a></nav>
 </section>
-<section id="play" class="world" hidden aria-label="Wetland game">
-<section class="board-panel world-map" aria-label="Barataria Preserve map">
-<canvas id="mapBackdrop" class="map-backdrop" width="144" height="120" aria-hidden="true"></canvas>
-<div id="mapStage" class="map-stage"><div class="board-wrap" id="mapViewport"><canvas id="board" width="1152" height="960" tabindex="0" role="img" aria-label="Interactive real-location landscape"></canvas></div>
-<p id="mapActionResult" class="map-action-result" aria-hidden="true" hidden></p>
-<span id="tileTether" class="tile-tether" aria-hidden="true" hidden></span>
-<section id="tilePopover" class="tile-popover" aria-labelledby="tilePopoverTitle" hidden>
-<div class="tile-popover-header"><h3 id="tilePopoverTitle" tabindex="-1"></h3><button id="closeTilePopover" type="button" aria-label="Close tile popup">×</button></div>
-<div id="tileActions" class="tile-actions"></div>
-<div id="tileNotes" class="tile-notes"><h3 id="tileHeading" class="visually-hidden" tabindex="-1">Choose a tile</h3><div id="inspector"></div></div>
-<section id="actionPreview" class="action-preview" aria-labelledby="previewTitle" hidden>
-<h4 id="previewTitle" tabindex="-1"></h4><p id="previewAuthority" hidden></p><div id="projectOptions" class="project-options" role="group" aria-label="Project options" hidden></div><p id="previewTiles"></p>
-<dl id="previewScores"></dl><p id="previewResources"></p><p id="previewNutriaCharter" hidden></p>
-<p id="previewHeadline" class="preview-headline" hidden></p><p id="previewRestoration" hidden></p>
-<div id="previewSedimentBlock" class="preview-sediment" hidden></div>
-<details id="previewDetails"><summary>Impact details</summary><p class="preview-flood"><strong>Charter in 30 years</strong><span id="previewCharter"></span></p><p class="preview-flood" id="previewNeighboursRow" hidden><strong>Next door</strong><span id="previewNeighbours"></span></p><p class="preview-flood"><strong>Winter high-water test</strong><span id="previewFlood"></span></p><p class="preview-flood" id="previewSedimentRow" hidden><strong>Sediment</strong><span id="previewSediment"></span></p>
-<div id="previewKey" class="preview-key" hidden><span><i class="preview-footprint-key"></i> Affected tile</span><span><i class="preview-exposure-key"></i> Newly exposed in winter</span><span id="previewDryKey" hidden><i class="preview-dry-key"></i> No longer exposed</span></div></details>
-<div class="preview-controls"><button id="cancelPreview">Back</button><button id="commitPreview" class="primary">Apply change</button></div>
-
-</section>
-</section></div>
-</section>
-
-
-
-
-
-
-
-
-
-
-
-<header class="topbar" aria-label="Your charter and the year">
-<section class="hud-you" aria-label="Your charter">
-<div id="roleSummary"></div>
-<div class="hud-kit resources hud-group" aria-label="What you can spend"><span class="effort-resource"><small>EFFORT</small><strong id="effort"></strong><span id="effortMeter" class="effort-meter" role="progressbar" aria-label="Available effort" aria-valuemin="0" aria-valuemax="24" aria-valuenow="24"><span id="effortBar"></span></span><small id="effortRecovery">Recovering over time</small></span><span class="funds-resource"><small>FUNDS</small><strong id="funds"></strong><button id="fundingButton" type="button">Grants</button></span><span class="season-resource"><small>SEASON</small><strong id="season"></strong></span></div>
-<div class="visually-hidden"><p id="charterGoal"></p><div class="progress-track"><div id="goalBar"></div></div><div id="goalCount"></div></div>
-</section>
-<section class="hud-calendar" aria-label="The scenario year">
-<ol id="almanac" class="almanac" aria-label="Seasons"></ol>
-<div class="time-controls" role="group" aria-label="Simulation clock"><button id="playPause" aria-pressed="false">▶ Play</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="4" aria-pressed="false">4×</button><span id="clockLabel">Paused</span></div>
-</section>
-<nav class="hud-menu" aria-label="Game menu"><details id="gameMenu"><summary>Menu</summary><div class="hud-menu-panel">
-<div class="hud-menu-buttons"><button id="openJournal">Journal</button><button data-proxy="#openArchive">Map archive</button><button data-proxy="#rulesButton">Field guide</button><button id="newIsland">New run</button></div>
-</div></details></nav>
-</header>
-<div class="hud view-bar" aria-label="View"><label class="lens-pick"><span class="visually-hidden">Map lens</span><select id="lens" aria-label="Map lens"><option value="land">Landscape</option><option value="ecology">Ecology</option><option value="sediment">Sediment</option><optgroup label="Readings"><option value="depth">Winter water depth</option><option value="salt">Salt</option><option value="marsh">Marsh slowing water</option><option value="species">Species</option><option value="homes">Homes in winter water</option><option value="future">Marsh in 30 years</option></optgroup></select></label><div class="axon-modes" role="group" aria-label="Water drawn in the axon"><button data-axon="now" aria-pressed="true" title="The water this season">This season</button><button data-axon="winter" aria-pressed="false" title="The winter high-water test">Winter test</button><button data-axon="future" aria-pressed="false" title="The winter test on the map 30 years out">In 30 yrs</button></div><p id="viewCaption" class="view-caption" aria-live="polite"></p></div><div id="lensLegend" class="hud lens-legend" aria-live="polite"></div>
-<aside id="rail" class="rail" aria-label="Results"><div class="rail-tabs" role="tablist" aria-label="Results"><button role="tab" id="tabSeason" data-tab="season" aria-selected="true">This season</button><button role="tab" id="tabReadings" data-tab="readings" aria-selected="false">Readings</button></div>
-<section class="hud-radio forecast-panel rail-pane" data-pane="season" aria-labelledby="forecastName">
-<p id="reviewCountdown" class="eyebrow">THIS SEASON</p>
-<h2 id="forecastName"></h2><p id="forecastText"></p><p id="forecastStakes"></p>
-<div class="forecast-actions">
-<button id="locateInvasive" hidden>Find invasive patch</button>
-<button id="locateProposal" hidden>Preview data center</button>
-<button id="winterPreview" hidden>Preview winter exposure</button>
-<button id="locateDamage" hidden>Find damaged development</button>
-<button id="startOutbreakClock" hidden>Start clock</button>
-</div>
-<p id="nutriaCharterNote" hidden></p>
-<details id="housingNotice" class="housing-notice" hidden><summary id="housingText">Planned housing</summary><button id="locateHousing">Find housing parcel</button><button id="previewHousing">Preview housing</button></details>
-<div class="forecast-time"><span id="eventTime"></span><div class="season-track" aria-hidden="true"><div id="seasonProgress"></div></div></div>
-</section>
-<section id="actPane" class="rail-pane act-pane" data-pane="season" aria-labelledby="actTitle"><header><h3 id="actTitle">Where to act</h3></header><div class="act-body"><button id="showEligible" aria-pressed="false">Show eligible tiles</button><div id="restorationFinder" hidden><button id="findRestoration">Find restoration site</button><button id="hideRestoration" hidden>Hide sites</button>
-<p id="restorationStatus" role="status" hidden></p><div id="restorationKey" hidden><span><b class="site-plus">+</b> Projected to count</span><span><b class="site-zero">□</b> Eligible · no credit</span></div></div></div></section>
-<section id="sectionStrip" class="section-strip rail-pane" data-pane="season" aria-labelledby="sectionTitle"><header><b id="sectionTitle"></b><span class="section-key"><i class="k-today"></i>today<i class="k-nomarsh"></i>no marsh<i class="k-future"></i>30 yrs<i class="k-after" id="sectionAfterKey" hidden></i><span id="sectionAfterLabel" hidden>after</span></span></header><div class="section-body"><canvas id="sectionCanvas" aria-hidden="true"></canvas><div id="sectionNote" aria-live="polite"></div></div></section>
-<section class="rail-pane rail-readings" data-pane="readings" hidden aria-label="Readings"><p class="plate-cap" id="readingsCap"></p>
-<div id="stats" class="hud-scores" aria-label="Landscape indices" aria-live="polite"></div>
-<div id="readings" class="readings" role="group" aria-label="Readings"></div></section>
-</aside>
-<div class="hud hud-tools map-toolbar" aria-label="Map tools">
-<div class="hud-tool-row"><details id="mapLayers" class="map-layers"><summary>Key</summary><div class="layers-panel">
-
-<label class="risk-toggle"><input id="showRisk" type="checkbox" checked> Show flood risk</label>
-<div id="ecologyControls" class="ecology-controls" hidden><label>Habitat <select id="ecologySpecies" aria-label="Ecology species"></select></label><select id="protectionEvent" aria-label="Marsh protection event" hidden><option value="forecast">Next forecast</option><option value="winter">Winter high-water test</option><option value="rain">Heavy rain test</option><option value="extreme">Extreme water test</option></select><span id="ecologySummary"></span><button id="findFeeding">Find feeding area</button><button id="ecologyHelp">Rules</button></div>
-<section id="wildlifePanel" class="wildlife-panel" aria-label="Suitable wildlife habitat" hidden><div class="habitat-heading"><b>Wildlife habitat</b><small id="foodWebCount">Suitable tiles</small></div><div id="wildlife"></div></section>
-<button id="openMapKey">Map key &amp; sources</button></div></details>
-<div class="rotate-controls" role="group" aria-label="Turn the axon"><button id="rotateLeft" aria-label="Turn left" title="Turn left">⟲</button><button id="rotateRight" aria-label="Turn right" title="Turn right">⟳</button></div><div class="zoom-controls" role="group" aria-label="Map zoom"><button id="zoomOut" aria-label="Zoom out" disabled>−</button><span id="zoomLabel" aria-live="polite">Fit</span><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitMap">Fit</button></div>
-<button id="undo" disabled>↶ Undo</button><div class="view-switch" role="group" aria-label="Map view"><button id="viewAxon" aria-pressed="true">Axon</button><button id="viewPlan" aria-pressed="false">Plan</button></div></div>
-</div>
-
-
-
-<div class="hud hud-cartouche"><p id="islandLabel"></p><h2 id="islandName"></h2><span id="placeCoordinates"></span><span id="housingKey" hidden><i></i> Planned housing</span></div>
-
-<div class="feedback-bar hud hud-toast" role="status"><div id="actionMessage" class="action-message"></div><div id="impactSummary" aria-live="polite"></div><span id="tileTip" class="tile-tip" hidden></span></div>
-</section>
-<footer><span>WETLAND COMMONS / AN EXPERIMENT IN SHARED LANDSCAPES</span><span>Local only · Sourced geography · Educational game rules</span></footer></main>
-<dialog id="ecologyDialog"><button class="close" id="closeEcology" aria-label="Close ecology guide">×</button><p class="eyebrow">ECOLOGY / HABITAT SUPPORT</p><h2>More connected habitat. More feeding opportunities.</h2><p>The nine species counters show suitable habitat tiles, not animal populations. Choose Ecology, then a species, to highlight exactly the same habitat used by its counter. Teal marks suitable tiles; in food-web view, teal is shrimp nursery habitat and gold marks supported wading-bird feeding areas.</p><h3>Marsh flood protection</h3><p>Healthy, connected marsh reduces the strength of water moving across it in this game. Larger patches and more marsh along a flood route give more buffering. Nutria grazing and modeled vegetation stress weaken it; losing marsh removes it. The strongest remaining route wins, so water can bypass marsh through open channels. Protection is limited and can be overwhelmed. Blue P tiles are a comparison with the same event and terrain but no marsh attenuation; they are not guaranteed safe in real life.</p><p>The qualitative idea is informed by <a href="https://www.epa.gov/wetlands/why-are-wetlands-important" target="_blank" rel="noopener">EPA on wetlands storing and slowing floodwater</a>. All attenuation strengths and patch thresholds here are invented game settings.</p><h3>The first food-web rule</h3><p>A marsh tile without nutria becomes a wading-bird feeding area when at least <b>3 shrimp nursery water tiles</b> are reachable within <b>2 tile steps</b> through water. Levees and intervening land block the water paths. Hyacinth excludes a water tile from the shrimp nursery count. Losing qualifying nursery habitat can switch the feeding area off immediately.</p><p>The 3-tile threshold and 2-step range are invented game settings, not biological measurements. This models potential feeding habitat: it does not create three shrimp, spawn a bird, consume prey, or change the general bird habitat counter. Real predator abundance also depends on prey density, depth, access, nesting habitat, seasons and time lags.</p><p>Ecological context: <a href="https://www.fisheries.noaa.gov/species/brown-shrimp" target="_blank" rel="noopener">NOAA on shrimp nursery habitat</a>; <a href="https://www.nps.gov/bicy/learn/nature/wading-birds.htm" target="_blank" rel="noopener">National Park Service on wading birds eating shrimp and other aquatic prey</a>. The game groups species and simplifies these relationships.</p></dialog><dialog id="fundingDialog"><button class="close" id="closeFunding" aria-label="Close funding">×</button><p class="eyebrow">PUBLIC FUNDING / GAME POLICY</p><h2>Fund a different future.</h2><p id="fundingSchedule"></p><p id="fundingSummary" class="funding-summary"></p><div id="grantStatus"></div><div id="grantChoices" class="grant-choices"></div><p class="small-note">Grant terms and allocations are invented for gameplay. Only work performed after application counts. Completion is reviewed after four seasons; the advance is retained if a project falls short. Opening this window pauses the clock.</p></dialog><dialog id="journalDialog"><button class="close" id="closeJournal" aria-label="Close journal">×</button><p class="eyebrow">THE LANDSCAPE REMEMBERS</p><h2>The seasonal journal</h2><p id="lastEvent"></p><p id="familyReport" hidden></p><div id="journal"></div><button id="export">↓ Export this landscape</button></dialog>
-<dialog id="mapKeyDialog"><button class="close" id="closeMapKey" aria-label="Close map key">×</button><h2>Reading the landscape</h2><p id="viewNote" class="view-note"></p><div id="legend" class="legend"></div><p class="map-source-note">Terrain: NOAA C-CAP 2021 + Census water 2025; defenses: USACE snapshot. Approximate cells, not a current condition survey. Drawn trees, reeds and houses represent land-cover patches, not individual surveyed objects. Elevation, salinity, events and intervention effects are game scenarios. Arrow keys follow map rows and columns.</p></dialog>
-<dialog id="rules"><button class="close" id="closeRules" aria-label="Close field guide">×</button><h2>Barataria field guide</h2>
-<h3>Four seasons to review</h3><p>Clear the nutria pockets along the marsh edge before summer. In fall, preview a 12-tile data center. The available decisions depend on your role. Winter tests the low developed edge. Spring records your charter progress and archives the map. You can keep playing after the review.</p>
-<h3>The families on the low streets</h3><p>Every established home has a family, with invented names. When the winter water reaches them they remember it. Some cannot afford to wait and sell at once; a second flood, or one caused by someone else’s fill, decides it. The rest wait through winter for repairs. A house left for sale through a season goes to an outside buyer, who rebuilds it raised for newcomers. Houses for sale and bought-out lots pay no property tax: local funding falls by 1 for every 2.</p><h3>Public support</h3><p>Whatever your role, your appointment rests on three groups, and each one reads one of the indices. Each group begins at 6 of 10, and support moves at the end of every season. If the three together fall to 6 of 30, the parish appoints someone else and the run ends. A run that starts from your map begins with each group no higher than 6 and no lower than 2. These weights are game settings, not a survey.</p><ul><li><b>The families outside the line</b> read flood risk. Their support falls by 1 for every 6 families who flooded, 1 for every 4 who sold to outside buyers, and 1 for every 2 whose flood your own fill made worse (at most 3). It rises by 1 for each house you repaired or raised (at most 2 a season) and for each buyout. Fill approved outside your authority, such as a data center under outside approval, is named but not held against you.</li><li><b>The fishing families</b> read the marsh, where the shrimp, crab and oysters they catch are raised. Their support falls by 1 for every 10 marsh tiles that drowned that season (at most 2). It rises by 1 for every 2 tiles of marsh you restored that now stand (at most 2), and by 1 when you clear nutria or hyacinth.</li><li><b>The parish tax base</b> reads property value. Their support moves by 1 for every 8 points the index rose or fell over the season (at most 2 either way).</li></ul><h3>Why the marsh is drowning</h3><p>The levees that keep homes dry also keep the river’s sediment out of the marsh. Starved marsh at the edge of open water breaks up and drowns, a few tiles every season. The winter high water comes in from the Gulf and loses height crossing healthy marsh, so every drowned tile lets the water reach a little farther. The Resiliency Planner can open one sediment diversion through a levee: sediment then reaches the marsh around it (never across a levee) and slowly builds new mud, but the opening lets high water through and the freshened bay costs downstream fisheries 1 local funding each season. Open the Sediment layer to see what is starved and what is fed. A season here stands for several years of real change; the rates are game settings.</p>
-<h3>How the indices work</h3><p>All three start at 100 on the source map before events and can rise above or fall below it. The live tiles show the change from the most recent action or season.</p>
+<main id="sheet">
+ <div class="who"><span>You are the <b id="roleName"></b></span><span id="purse"></span><button id="grants" hidden>Grants</button><button id="undo" disabled>Undo</button>
+  <details id="menu"><summary>Menu</summary><div><button id="openJournal">Journal</button><button id="openArchive">Map archive</button><button id="openGuide">Field guide</button><button id="openKey">Map key and sources</button><button id="newRun">New run</button></div></details></div>
+ <table id="table"><thead><tr><th>When</th><th>Water stands at</th><th>Marsh</th><th>Households in the water</th><th id="charterHead">Charter</th></tr></thead><tbody id="rows"></tbody></table>
+ <div id="place" aria-live="polite"></div>
+</main>
+<div id="sun" role="img"><canvas id="sunDisc" width="36" height="36" aria-hidden="true"></canvas><p><b id="sunSeason"></b><span id="sunYear"></span></p></div>
+<button id="end">End spring</button>
+<div id="look"><div class="lens-group"><label class="lens">Lens <select id="lens"></select></label><button id="planBtn" aria-pressed="false">Plan view</button></div><button id="still" aria-pressed="false">Pause motion</button><button id="where" aria-pressed="false">Show where I can act</button><button id="wide" aria-pressed="false">See the whole preserve</button></div>
+<aside id="legend" aria-live="polite" hidden></aside>
+<dialog id="card" aria-labelledby="cardTitle"><p id="cardEyebrow" class="eyebrow" hidden></p><h2 id="cardTitle"></h2><div id="cardBody"></div><div id="cardButtons"></div></dialog>
+<template id="guideText"><h3>Four seasons to review</h3><p>Clear the nutria pockets along the marsh edge before summer. In fall, preview a 12-tile data center. The available decisions depend on your role. Winter tests the low developed edge. Spring records your charter progress and archives the map. You can keep playing after the review.</p>
+<h3>The families on the low streets</h3><p>Every established home has a family, with invented names. When the winter water reaches them they remember it. Some cannot afford to wait and sell at once; a second flood, or one caused by someone else’s fill, decides it. The rest wait through winter for repairs. A house left for sale through a season goes to an outside buyer, who rebuilds it raised for newcomers. Houses for sale and bought-out lots pay no property tax: local funding falls by 1 for every 2.</p><h3>Public support</h3><p>Whatever your role, your appointment rests on three groups, and each one reads one of the indices. Each group begins at 6 of 10, and support moves at the end of every season. If the three together fall to 6 of 30, the parish appoints someone else and the run ends. A run that starts from your map begins with each group no higher than 6 and no lower than 2. These weights are game settings, not a survey.</p><ul><li><b>The families outside the line</b> read flood risk. Their support falls by 1 for every 6 families who flooded, 1 for every 4 who sold to outside buyers, and 1 for every 2 whose flood your own fill made worse (at most 3). It rises by 1 for each house you repaired or raised (at most 2 a season) and for each buyout. Fill approved outside your authority, such as a data center under outside approval, is named but not held against you.</li><li><b>The fishing families</b> read the marsh, where the shrimp, crab and oysters they catch are raised. Their support falls by 1 for every 10 marsh tiles that drowned that season (at most 2). It rises by 1 for every 2 tiles of marsh you restored that now stand (at most 2), and by 1 when you clear nutria or hyacinth.</li><li><b>The parish tax base</b> reads property value. Their support moves by 1 for every 8 points the index rose or fell over the season (at most 2 either way).</li></ul><h3>Why the marsh is drowning</h3><p>The levees that keep homes dry also keep the river’s sediment out of the marsh. Starved marsh at the edge of open water breaks up and drowns, a few tiles every season. The winter high water comes in from the Gulf and loses height crossing healthy marsh, so every drowned tile lets the water reach a little farther. The Resiliency Planner can open one sediment diversion through a levee: sediment then reaches the marsh around it (never across a levee) and slowly builds new mud, but the opening lets high water through and the freshened bay costs downstream fisheries 1 local funding each season. A season here stands for several years of real change; the rates are game settings.</p>
+<h3>How the indices work</h3><p>All three start at 100 on the source map before events and can rise above or fall below it.</p>
 <ul><li><b>Biodiversity</b> adds one point per eligible bird, alligator, dragonfly and pollinator habitat tile and two points per shrimp nursery tile. Habitat categories can overlap.</li><li><b>Resiliency</b> gains two points for each reduction in exposed developed tiles in a fixed winter high-water test, and loses two points for each currently damaged developed tile.</li><li><b>Property value</b> gains two points per additional undamaged housing tile and three per undamaged data center tile. Flood damage removes those points until repaired. Values are game points.</li></ul>
-<h3>Working on the map</h3><p>Click a tile to open its action menu next to the selected spot. Choose an action to preview the affected tiles and the change in all three scores before you apply it. Use Show eligible tiles to find places to act. With the keyboard, move across the map with the arrow keys and press Enter to focus the first available action.</p>
+<h3>Working on the map</h3><p>Drag to travel across the land, or choose See the whole preserve. Choose a tile to see what you can do there; its actions appear under the table. Show where I can act lights those tiles gold. The rows of the table show the land this season, in the winter high water, and in 30 years. Plan view shows the same tiles from above, and a lens paints one reading over either view. With the keyboard, move between tiles with the arrow keys.</p>
 <ul><li><b>Ecologist.</b> Restore marsh on suitable ground or seed it with sediment in inland water. Sediment needs three non-salty seasons to establish. Clear up to three connected tiles of nutria or hyacinth at once. Each season, a simulated developer earmarks up to two forest parcels for housing. Protect a marked parcel before the season changes to keep its habitat.</li><li><b>Resiliency Planner.</b> Build, repair or remove levees along flood edges, or retrofit low homes. The winter preview shows exposed development. When a family puts a flooded house up for sale, the Planner can offer a buyout (4 funds): they move somewhere drier and the lot returns to open ground.</li><li><b>Developer.</b> Build on scarce, expensive high ground (7 funds) or on cheap low ground raised on fill (3 funds), and repair damaged development. When a family sells a flooded house, the Developer can buy the lot cheaply (2 funds) and rebuild it raised. Fill pushes surge water onto homes within two tiles. Building more than two tiles from existing streets costs 4 more effort for roads.</li></ul>
-<p>Time advances while Play is active. Effort recovers by one every five game seconds, up to 24. Local funding adds 3 each season, and spring adds a state allocation of 12. New undamaged homes can bring in funds. Undo applies to the latest action until the season advances. Saves reopen paused.</p>
+<p>Time moves only when you choose End season. Effort refills at the start of every season, up to 24. Local funding adds 3 each season, and spring adds a state allocation of 12. New undamaged homes can bring in funds. Undo reverses the latest action until the season ends. The run is saved in this browser after every action.</p>
 <h3>Who decides on the data center</h3><p>The Ecologist can assess the impacts and restore habitat outside the site. An externally approved project proceeds in fall. The Resiliency Planner can issue a standard permit, require raised pads, or withhold approval. The Developer can commit construction under a standard permit and receive project funds, or withdraw. Raised pads keep the project itself above the winter test while converting the same habitat.</p>
 <h3>Effort per task</h3><p>Clear invasives for 2 effort per affected tile or protect a forest parcel for 2. Plant marsh or patch a levee for 3. Retrofit or repair a home for 5. Place sediment or remove a levee for 6. Build a levee or repair a data center tile for 7. Build a raised home for 8, open the sediment diversion for 10 (and 6 funds), or commit data center construction for 12. Permit work costs 2–5 effort. These are relative game costs.</p>
+<h3>Two kinds of levee</h3><p>The <b>natural levees</b> are older than any town here. Bayou des Familles was once a distributary of the Mississippi, and each flood dropped its heaviest silt at the bank, building a low ridge, about half a metre to a metre above the marsh, that people settled first. The map finds these ridges in the lidar and draws them as a warm tint with a dashed, curving crest. They are only higher ground: water goes around them, and they hold nothing back. The <b>engineered levees</b> are drawn as straight walls with an ink crest. They hold the water back in the model, and they also hold back the floods that once renewed the ridges, so the ground the towns stand on is no longer being built.</p>
 <h3>Game design reference</h3><p>In Terra Nil, restoration progresses through stages and creating suitable habitat brings wildlife back. Barataria applies those ideas through seasonal decisions, map-based eligibility, and immediate feedback on suitable habitat. <a href="https://store.steampowered.com/app/1593030/Terra_Nil/" target="_blank" rel="noopener">Terra Nil gameplay overview</a></p>
-<h3>Sources</h3><p>The study window uses NOAA C-CAP 2021 land cover, Census 2025 water polygons, and a USACE defense snapshot. Each tile represents about 309 m of terrain. Events, indices, elevations, and animal habitat are simplified game rules. The American alligator and introduced nutria are documented at the Preserve. <a href="https://www.nps.gov/jela/learn/nature/animals.htm" target="_blank" rel="noopener">National Park Service wildlife guide</a></p></dialog>
-<dialog id="dispatchDialog" class="dispatch" aria-labelledby="dispatchTitle"><div id="dispatchBody"></div></dialog>
-<dialog id="storyDialog" class="story" aria-labelledby="storyTitle"><div id="storyBody"></div></dialog>
-<dialog id="replaceDialog"><h2>Start a new Barataria scenario?</h2><p>The current map will be archived when you begin the next run.</p><div class="dialog-actions"><button id="keepPlaying">Keep playing</button><button id="chooseNew" class="primary">Choose a role</button></div></dialog>
-<dialog id="archiveDialog"><button class="close" id="closeArchive" aria-label="Close map archive">×</button><h2>Map archive</h2><p id="archiveNote">Compare scenarios saved in this browser.</p><div class="archive-actions"><button id="saveMap">Save current map</button><label>Sort by <select id="archiveSort"><option value="recent">Most recent</option><option value="biodiversity">Biodiversity</option><option value="resiliency">Resiliency</option><option value="propertyValue">Property value</option></select></label></div><p id="archiveStatus" role="status"></p><div class="archive-layout"><div id="archiveList" class="archive-list"></div><section id="archiveDetail" hidden><h3 id="archiveTitle"></h3><canvas id="archiveMap" width="576" height="480" role="img" aria-label="Archived map in plan view"></canvas><p id="archiveNumbers"></p><button id="downloadMap">Export map JSON</button><button id="inheritMap" hidden>Start a new run from this map</button></section></div></dialog>
-<script type="module">
-  const status = document.getElementById('startupStatus');
-  const retry = document.getElementById('retryStartup');
-  try {
-    const assetRoot = document.querySelector('meta[name="preview-assets"]')?.content ?? './';
-    await import(assetRoot + 'island-app.mjs');
-    status.hidden = true;
-    document.getElementById('start').disabled = false;
-  } catch (error) {
-    console.error('Levee Lab could not start.', error);
-    status.setAttribute('role', 'alert');
-    status.textContent = location.protocol === 'file:'
-      ? 'Open the local preview at http://127.0.0.1:4173/ after running npm start.'
-      : 'The game files could not load. Reload to try again.';
-    retry.hidden = false;
-    retry.onclick = () => location.reload();
-  }
-</script></body></html>
+<h3>Sources</h3><p>The study window uses NOAA C-CAP 2021 land cover, Census 2025 water polygons, and a USACE defense snapshot. Each tile represents about 309 m of terrain. Events, indices, elevations, and animal habitat are simplified game rules. The American alligator and introduced nutria are documented at the Preserve. <a href="https://www.nps.gov/jela/learn/nature/animals.htm" target="_blank" rel="noopener">National Park Service wildlife guide</a></p></template>
+<p id="status" role="status">Loading the preserve…</p>
+<script type="module" src="horizon.mjs"></script>
+</body></html>

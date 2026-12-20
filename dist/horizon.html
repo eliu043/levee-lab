@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wetland Commons · Horizon study</title>
+<link rel="stylesheet" href="horizon.css"></head>
+<body>
+<canvas id="land" tabindex="0" role="img" aria-label="The Barataria Preserve seen from the Gulf, looking north. Arrow keys move between tiles. Drag to travel across the land."></canvas>
+<main id="sheet">
+ <div class="who"><label>You are the <select id="role"></select></label><span id="purse"></span><button id="undo" disabled>Undo</button></div>
+ <table id="table"><thead><tr><th>When</th><th>Water stands at</th><th>Marsh</th><th>Households in the water</th><th id="charterHead">Charter</th></tr></thead><tbody id="rows"></tbody></table>
+ <div id="place" aria-live="polite"></div>
+</main>
+<div id="sun" role="img"><canvas id="sunDisc" width="36" height="36" aria-hidden="true"></canvas><p><b id="sunSeason"></b><span id="sunYear"></span></p></div>
+<button id="end">End spring</button>
+<div id="look"><button id="still" aria-pressed="false">Pause motion</button><button id="where" aria-pressed="false">Show where I can act</button><button id="wide" aria-pressed="false">See the whole preserve</button></div>
+<dialog id="card" aria-labelledby="cardTitle"><h2 id="cardTitle"></h2><div id="cardBody"></div><div id="cardButtons"></div></dialog>
+<p id="status" role="status">Loading the preserve…</p>
+<script type="module" src="horizon.mjs"></script>
+</body></html>

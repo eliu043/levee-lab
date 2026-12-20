@@ -1,0 +1,65 @@
+/* Horizon study: the information runs along the top, the land fills the rest. --px is one landscape pixel,
+   set by horizon.mjs, so every rule and border here is as thick as a pixel in the picture. */
+@font-face{font-family:"Jersey 15";src:url("fonts/Jersey15.ttf") format("truetype");font-display:block}
+/* The season's colours (seasons.mjs) replace these as the year turns. */
+:root{--px:3px;--sky:#fde9d0;--ink:#43304f;--soft:#715a6d;--rule:#d9a99a;--gold:#ffc83d;--threat:#b3302f;--pale:#fffaf0;--hover:#fff5e2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:400 24px/1 "Jersey 15",ui-monospace,monospace;font-synthesis:none;font-variant-ligatures:none}
+#land{position:fixed;left:0;top:0;display:block;cursor:grab;touch-action:none;image-rendering:pixelated}
+#land.dragging{cursor:grabbing}
+#land:focus-visible{outline:var(--px) solid var(--ink);outline-offset:calc(var(--px)*-1)}
+#sheet{position:fixed;left:clamp(12px,2.6vw,44px);top:clamp(10px,2vh,22px);right:clamp(140px,14vw,230px);pointer-events:none}
+#sheet :is(button,select,tr,label){pointer-events:auto}
+button,select{font:inherit;color:inherit;border-radius:0}
+.who{display:flex;align-items:center;gap:24px;margin:0 0 8px}
+.who select{border:0;border-bottom:var(--px) solid var(--ink);background:transparent;font-weight:600;padding:2px 4px}
+.who select option{background:var(--sky)}
+.who button{margin-left:auto}
+/* The typeface has one weight; a second copy one step to the right thickens it without blurring. */
+#purse b,#place small b{font-weight:400;text-shadow:1px 0 currentColor,2px 0 currentColor;letter-spacing:2px}
+#purse{display:flex;align-items:center;gap:6px 14px;white-space:nowrap}
+#purse b{font-size:38px;line-height:30px;vertical-align:-3px}
+#purse i{display:flex;gap:2px;margin-right:14px}
+#purse u{width:7px;height:20px;background:transparent;box-shadow:inset 0 0 0 2px var(--rule)}
+#purse u.left{background:var(--gold);box-shadow:inset 0 0 0 2px var(--ink)}
+#look button,.who button,#place .act,#end,#card button{border:var(--px) solid var(--ink);background:var(--pale);padding:3px 12px;cursor:pointer}
+#end:hover:not(:disabled),#card button:hover,#look button:hover,.who button:hover:not(:disabled),#place .act:hover:not(:disabled),#look button[aria-pressed=true]{background:var(--ink);color:var(--pale)}
+:is(.who button,#place .act,#end):disabled{background:transparent;border-color:var(--rule);color:var(--soft);cursor:default}
+#look #where[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:left;padding:5px 14px;border-bottom:var(--px) solid var(--rule);border-right:var(--px) solid var(--rule)}
+th:last-child,td:last-child{border-right:0}
+thead th{font-weight:400;font-size:21px;color:var(--soft);padding-block:3px}
+td,tbody th{font-size:27px}
+tbody th{padding:0;font-weight:500}
+tbody th button{color:inherit;width:100%;text-align:left;border:0;background:none;padding:5px 14px;cursor:pointer}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--hover)}
+tbody tr.on,tbody tr.on th{background:var(--ink);color:var(--pale)}
+td.bad{color:var(--threat);font-weight:600}
+tr.on td.bad{color:#ffb199}
+#place{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;min-height:48px;padding:8px 14px}
+#place p{margin:0}
+#place b{font-weight:600}
+#place .act{background:var(--gold);font-weight:600}
+#place small{font-size:24px;color:var(--ink)}
+#sun{position:fixed;right:clamp(16px,3vw,52px);top:clamp(12px,3vh,32px);text-align:center}
+#end{position:fixed;right:calc(clamp(16px,3vw,52px) + 18*var(--px));transform:translateX(50%);white-space:nowrap;top:calc(clamp(12px,3vh,32px) + 36*var(--px) + 66px);min-width:calc(36*var(--px));padding-inline:8px;background:var(--gold)}
+#sun{width:calc(36*var(--px))}
+#card{width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:24px 28px;border:var(--px) solid var(--ink);background:var(--pale);color:var(--ink)}
+#card::backdrop{background:#43304f55}
+#card h2{margin:0 0 14px;font-size:40px;font-weight:400;line-height:1}
+#card p{margin:0 0 12px;line-height:1.15}
+#card b{font-weight:400;color:var(--threat)}
+#cardButtons{display:flex;gap:10px;margin-top:20px}
+#card .act{background:var(--gold)}
+#sun canvas{width:calc(36*var(--px));height:calc(36*var(--px));image-rendering:pixelated;display:block;margin:0 auto 4px}
+#sun p{margin:0}
+#sun b{display:block;font-size:30px;font-weight:600;line-height:1}
+#sun span{font-size:22px}
+#look{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
+#status{position:fixed;left:16px;bottom:16px;margin:0;padding:6px 14px;background:var(--ink);color:var(--pale);max-width:min(620px,50vw)}
+#status:empty{display:none}
+:is(button,select):focus-visible{outline:var(--px) solid var(--gold);outline-offset:0}
+@media (max-width:1100px){#purse i{display:none}}
+@media (max-width:900px){.who{gap:12px}#purse{flex-wrap:wrap}#sheet{right:12px}#sun{display:none}#end{top:8px;right:12px;transform:none}.who{padding-right:150px}th,td,tbody th button{padding-inline:6px}td,tbody th,thead th{font-size:19px}}

@@ -10,8 +10,8 @@
     "metadata": "https://www.fisheries.noaa.gov/inport/item/74032"
   },
   "sha256": {
-    "dist/data/playable-places.json": "a796d9dc03db303b66263c07d524ee751e73c4b4c542a8e7e97aaf025d2750f3",
-    "scripts/prepare-playable-places.py": "9970559a555d705a3c044d19e7634f04cb98650689c9bc807554f337fd557ded",
+    "dist/data/playable-places.json": "89bf8a9a45df9f8375de2269f9717beec4d2baeca4d2ea6078daf4bde108ff90",
+    "scripts/prepare-playable-places.py": "26914d37191c31b37804a4e4424857eadb491703a6fc2d18c2e836f249f82dd2",
     "data-source/noaa-ccap-service.json": "7b27543e898c51ab0932678a9a082af32915a095022827ea7b6cea7a96092899",
     "data-source/noaa-ccap-catalog.json": "5fedf11f2bcd00083ff9844bffa1e974a3b8c228ea1295e8d535f2722fa916b0",
     "data-source/ccap-cataouatche-0000.json": "28786b9d92b2191ffaeeb92a5f9878b62508a7521b9f5e048bc4a4eb729b2108",
@@ -50,8 +50,8 @@
     "data-source/ccap-preserve-0810.json": "bbf5e16d2b08dd2c1fd103e85a14830e76631d236b6e09715b3119351d16c520",
     "data-source/ccap-preserve-0900.json": "ff69ea76738cbfb44556737f3c7621dc028462951e7bdd65a7089998401f84b5",
     "data-source/ccap-preserve-0990.json": "4a51cd88e70334babcd8161a88e653fcb15df8e3ca715d1bc0fa343ca0f41406",
-    "dist/data/playable-elevation.json": "3c9dff3df76ccf6e17bfb74acef938e1e1a6392eea99a3f1f637f4d70218b963",
-    "scripts/sample-elevation.py": "6ec6e4976cf2b21c9ca8f3dea3281544f5425c64d7d1adfeeb14055e99ef9862"
+    "dist/data/playable-elevation.json": "7c453351d7e82e096acd5cdb45c905f95ac752623f687997f429940568731827",
+    "scripts/sample-elevation.py": "40c4f89547d038dbc7012d271d95e15386852aa3d684888551f2b8422eb72656"
   },
   "elevation": {
     "source": "USGS 3D Elevation Program (3DEP), bare-earth DEM via the 3DEPElevation image service",
@@ -59,8 +59,14 @@
     "datum": "NAVD88",
     "units": "metres",
     "grid": "5x5 points per tile, nearest neighbour",
-    "retrieved": "2026-12-18",
+    "retrieved": "2026-12-19",
     "note": "Bare-earth lidar: buildings and trees removed. Open-water tiles read the hydro-flattened surface and are held at 0 in the game."
   },
-  "federal_levee_canals": "Canal cells on the USACE New Orleans West Bank levee line are levee (pumpedCanal): pumped over or gated in a storm. Canals through local levees stay open."
+  "federal_levee_canals": "Canal cells on the USACE New Orleans West Bank levee line are levee (pumpedCanal): pumped over or gated in a storm. Canals through local levees stay open.",
+  "landCover": {
+    "grid": "5x5 points per tile (the elevation grid), nearest 30 m C-CAP pixel",
+    "rule": "majority game type, ties to the centre; developed where 4 or more of 25 points are built, unless the tile is mostly open water; the federal West Bank levee stays levee where it crosses a built cell",
+    "retrieved": "2026-12-19",
+    "cache": "data-source/ccap25-<place>-<offset>.json"
+  }
 }

@@ -9,7 +9,9 @@
 export const GROUP_START=6,GROUP_MAX=10,REMOVED_AT=6;
 export const SUPPORT_MAX=3*GROUP_MAX;
 export const SUPPORT_RULES={
- families:{floodedPer:6,fillPer:2,fillCap:3,soldPer:4,repairCap:2},
+ // Set for the Preserve's community outside the line, which doubled once the boards were sampled
+ // 25 points a tile: a point of support per 12 families flooded and per 6 that sell.
+ families:{floodedPer:12,fillPer:2,fillCap:3,soldPer:6,repairCap:2},
  fishers:{drownedPer:10,drownedCap:2,plantedPer:2,plantedCap:2,clearedCap:1},
  taxbase:{pointsPer:8,cap:2}
 };

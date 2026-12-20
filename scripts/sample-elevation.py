@@ -88,8 +88,15 @@ def main(ids):
                 tiles.append(None)
                 continue
             q = lambda f: vs[min(len(vs) - 1, int(f * (len(vs) - 1) + .5))]
-            tiles.append({'median': round(statistics.median(vs), 2), 'p10': round(q(.1), 2), 'p90': round(q(.9), 2),
-                          'min': round(vs[0], 2), 'max': round(vs[-1], 2), 'n': len(vs)})
+            g = {'median': round(statistics.median(vs), 2), 'p10': round(q(.1), 2), 'p90': round(q(.9), 2),
+                 'min': round(vs[0], 2), 'max': round(vs[-1], 2), 'n': len(vs)}
+            # Homes stand where the land cover is built: the median ground at those of the 25 points
+            # (the land-cover grid uses the same points), not the marsh around a ribbon of houses.
+            built = [values[pid][i * GRID * GRID + k] for k in p['tiles'][i].get('builtPoints', [])]
+            built = [v for v in built if v is not None and v > -50]
+            if built:
+                g['built'] = round(statistics.median(built), 2)
+            tiles.append(g)
         out['places'][pid] = {'bbox': p['bbox'], 'width': p['width'], 'height': p['height'],
                               'rasterIds': sorted(r for r in meta[pid]['rasters'] if r is not None),
                               'resolutionsMetres': sorted(r for r in meta[pid]['resolutions'] if r is not None),
@@ -112,7 +119,7 @@ def merge():
             continue
         for t, g in zip(p['tiles'], e['tiles']):
             if g:
-                t['ground'] = {k: g[k] for k in ('median', 'p10', 'p90', 'min', 'max')}
+                t['ground'] = {k: g[k] for k in ('median', 'p10', 'p90', 'min', 'max', 'built') if k in g}
         p['elevationSource'] = {'source': elev['source'], 'datum': elev['datum'], 'units': elev['units'],
                                 'grid': elev['grid'], 'retrieved': elev['retrieved'], 'rasterIds': e['rasterIds']}
     path.write_text(json.dumps(catalog, separators=(',', ':')))

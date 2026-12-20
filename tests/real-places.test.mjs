@@ -45,7 +45,12 @@ test('Barataria’s wildlife and planning choices affect the live indices before
  assert.deepEqual(preview.targets,site);
  assert.ok(preview.tiles.every(tile=>tile.to==='dataCenter'));
  assert.ok(preview.exposedDevelopment.length>0);
- assert.ok(preview.exposedDevelopment.every(i=>site.includes(i)));
+ // The footprint floods, and its fill pushes the winter water into homes next to it: those are the
+ // neighbours the card counts, and every one of them is established.
+ assert.ok(preview.exposedDevelopment.some(i=>site.includes(i)));
+ const outside=preview.exposedDevelopment.filter(i=>!site.includes(i));
+ assert.ok(outside.every(i=>w.tiles[i].originalHome));
+ assert.ok(preview.neighbours.now>=outside.length);
  assert.equal(preview.funds,0);
  assert.equal(preview.effort,0);
  assert.equal(site.length,DATA_CENTER_TILES);
@@ -204,7 +209,7 @@ test('ground heights come from sampled USGS 3DEP lidar, mapped through two state
   const w=createPlaceWorld(p);
   w.tiles.forEach((t,i)=>{const g=p.tiles[i].ground;
    if(t.type==='water')return assert.equal(t.elevation,0);
-   const m=t.type==='levee'?g.max:g.median;
+   const m=t.type==='levee'?g.max:t.type==='developed'&&g.built!=null?g.built:g.median;
    assert.ok(Math.abs(t.elevation-Math.min(4.5,Math.max(.05,M.gameHeight(m))))<=.026,`${p.id} tile ${i}`)});
  }
  // The anchors: typical marsh is the game's marsh height; 1.0 m of water is the winter test.

@@ -10,7 +10,9 @@ const SURNAMES=['Theriot','Boudreaux','Hebert','Landry','Guidry','Robichaux','Be
  'Breaux','Arceneaux','Cheramie','Pitre','Toups','Matherne','Rodrigue','Gisclair',
  'Charles','Robinson','Harris','Lewis','Bui','Huynh','Phan','Alvarez','Ruiz','Marinovich',
  'Duplantis','Chauvin','Trosclair','Lirette','Ledet','Falgout','Ancar','Smith','Brown','Davis','Thomas','Mitchell',
- 'Doan','Ngo','Truong','Reyes','Castillo','Morales','Ortiz','Sanchez','Kelly','Murphy','Patel','Ali'];
+ 'Doan','Ngo','Truong','Reyes','Castillo','Morales','Ortiz','Sanchez','Kelly','Murphy','Patel','Ali',
+ 'LeBlanc','Fontenot','Comeaux','Babin','Gautreaux','Duet','Bourgeois','Folse','Brooks','Jones','Green','Scott',
+ 'Ly','Vu','Hoang','Lam','Acosta','Campo','Estopinal','Fernandez','Zuvich','Slavich','Parfait','Chaisson'];
 const BLOCKS={2:'dense older block',3:'mid-density block',4:'single-family block'};
 
 function hash(text){let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -22,8 +24,10 @@ export function createFamilies(w,{arrived=0}={}){
  const used=new Set(w.tiles.flatMap(t=>[t.family,...(t.formerFamilies??[])].filter(f=>f&&['home','selling'].includes(f.status)).map(f=>SURNAMES.indexOf(f.name))));
  w.tiles.forEach((t,i)=>{
   if(!t.originalHome||t.type!=='developed'||t.dataCenter||t.family)return;
+  // A newcomer never carries the name of the family that left the same house.
+  const left=new Set((t.formerFamilies??[]).map(f=>SURNAMES.indexOf(f.name)));
   let n=hash(`${w.placeId}:family:${arrived}:${i}`)%SURNAMES.length;
-  for(let k=0;k<SURNAMES.length&&used.has(n);k++)n=(n+7)%SURNAMES.length;
+  for(let k=0;k<SURNAMES.length&&(used.has(n)||left.has(n));k++)n=(n+7)%SURNAMES.length;
   used.add(n);if(used.size>=SURNAMES.length)used.clear();
   t.family=arrived?{name:SURNAMES[n],arrived,floods:0,status:'home',history:[]}:{name:SURNAMES[n],since:1948+hash(`${w.placeId}:since:${i}`)%68,floods:0,status:'home',history:[]};
  });

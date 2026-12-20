@@ -195,3 +195,37 @@ The map keeps its width: no left column. Instead the top bar and the season tab 
 - **Top bar, left to right:** who you are (role); how you are judged (charter, support); what you can spend (effort, funds); the year (the current season named, the others as ticks on one track) and its clock; the menu. Groups are split by a hairline, and every value uses one pattern: small label, number, small note. Support shows three thin bars in the group colours, and turns red when it is close to removal.
 - **Where to act** sits in the This season tab, under the event card: Show eligible tiles for every role, and Find restoration site for the Ecologist, with its status and key. The event card keeps only the event's own action.
 - **The water path** appears only once a tile is selected.
+
+## Pass 10 · Boards sampled across the tile
+
+Each board tile is 309 m on a side. It used to take the land-cover class of the one 30 m pixel at its centre, about 1% of its area. A tile now reads 25 points on a 5×5 grid, the same points the elevation already used.
+
+- **Class.** The tile takes the game type that covers most of its 25 points; a tie goes to the centre. A tile with 4 or more built points is developed, unless it is mostly open water, because a ribbon of houses along a road counts for more than its share of the ground. The card lists the mix ("72% forest, 12% developed…").
+- **What it showed.** The forest inside the West Bank levee is real: those tiles average 79% forested wetland. The town inside the ring now reads as one band. The community south of the levee is larger than the centre samples suggested: Preserve went from 51 developed tiles to 91.
+- **Homes stand on their built ground.** A home's height is the median lidar ground at its built points, not the whole tile's median, so a ribbon of houses on a ridge is not drawn at marsh height.
+- **The federal levee stays whole.** Where the West Bank wall crosses a mostly built cell, that cell is levee, as canal crossings already were. Local levees in Jean Lafitte keep the old rule.
+- **Sediment carries through low swamp.** Diversions spread sediment through water, marsh, mud and low swamp forest (forest below 1.5), and a levee facing swamp can be opened. Without this, a strip of swamp along the levee cut the best diversion off from the marsh.
+- **Support retuned.** The families outside the line now number about twice as many, so their group loses a point per 12 families flooded (was 6) and per 6 that sell (was 4). Doing nothing still keeps every role's seat, at 8–10 of 30.
+- **Honest changes.** Losing all the marsh now makes the winter water noticeably deeper at only some homes outside the line (4 of 28), not most of them: much of the community faces open water across the bayou. The data center's fill now pushes the water into neighbouring homes as well as its own footprint.
+- **Clicks in the axon.** The hit canvas is anti-aliased, so seams blurred tile ids and many clicks selected nothing. A click now takes the nearest clean pixel within 4 px.
+
+## Pass 11 · Crisp, stepped axon
+
+- **Crisp at any zoom.** The map keeps a fixed 1152×960 drawing space, but the canvas now holds as many pixels as the screen shows (up to 4608 wide), and redraws at that resolution once a scroll-zoom settles. Lines in the axon stay lines; the Plan view keeps its deliberate pixel art (drawn without smoothing). Scroll zooms about the cursor; click and drag pans.
+- **Stepped ground.** Each tile is a flat terrace at its height, floored to 10 cm, with a riser down to any lower neighbour in front: a 10 cm step reads as a contour line, a tall one is lightly hatched. The board's cut edge is hatched as a section. `TERRAIN='smooth'` in axon-view.mjs restores the triangulated surface.
+- **Relief lowered.** Vertical exaggeration is 0.3 tile widths per metre (was 0.9; 0.6 still read as plinths). Homes keep their on-screen size, so a metre of fill reads as a low pad rather than a plinth.
+- **Levees.** The embankment stands on the low side of the ground it divides, stays inside its own tile's column (so ground drawn after it can't nick its toe), and its slopes carry hachures, long and short ticks down the fall line, as a plan draws an embankment.
+- **One levee line (centreline).** The USACE defense is rasterized to every cell it crosses, so a diagonal run is a two-cell staircase with 2×2 blocks; joining each cell to all its neighbours drew wedges, a small loop and spurs. `leveeSkeleton` (levee-art.mjs) reduces each run to the shortest 8-connected path between its ends, prunes stubs of two cells or fewer, and runs ends on the board edge off the board. The axon draws it as one continuous embankment, mitred at bends and split at cell boundaries; the plan draws the same line. Embankments and homes are drawn in a second pass over the finished ground, so later ground can't cut into them. Levee cells show the ground they were built over. Display only: the model's defense cells are unchanged, and real gaps (Jean Lafitte's local levees) stay gaps.
+- **Flat datum (supersedes stepped ground and lowered relief above).** `TERRAIN='datum'`: all ground lies on one plane, and what stands on it is drawn from its own ground: water at its depth, homes, levees. Exaggerated ground put homes on plinths that competed with the levees. Ground height reads instead as contour lines on the plane, every 25 cm, heavier each metre. One shared height scale (0.13 tile widths per game unit) keeps water depth, homes and levees comparable; water depth reads mostly by colour. `'stepped'` and `'smooth'` remain available.
+- **Levees at their surveyed crest, fixed.** The crest was drawn just over whatever water the view showed, so it rose in the 30-year view. It now comes from the lidar (the highest return in each levee cell, median-smoothed along the line; about 2.6 m NAVD88 on the West Bank line, some 2 m above the homes and marsh, against 1.0 m winter water and 1.27 m in 30 years), never below the 30-year water, and does not change between views. The crest is a pale top with one fixed-weight ink line, so it reads the same in every direction.
+
+## Pass 12 · Two kinds of levee
+
+- **Natural levees, from the lidar.** `natural-levee.mjs` finds ridges by height above the surrounding ground (the median within four cells), not by absolute height, because a ridge sinks as it runs downstream. Seed at +0.3 m, grow at +0.15 m, at least 6 cells long and 10 cells in all. Crest cells are higher than the ground on both sides along one axis, joined by `leveeSkeleton`.
+  - Preserve: the Bayou des Familles ridge runs under the town and south through the forest (73 cells).
+  - Lafitte: the Bayou Barataria corridor.
+  - Cataouatche: none.
+- **Names** only where the bayou is on record (NPS for Bayou des Familles). Otherwise the label reads "Natural levee".
+- **Drawn as a landform.** A warm wash, stronger where the ridge stands higher, plus a dashed crest that curves through the cell centres and the bayou's name. No wall and no hachures, because in the model a natural levee is only higher ground.
+- **Engineered levees as walls** (`LEVEE_FORM='wall'` in axon-view; `'embankment'` restores the hachured slopes). Straight vertical faces with panel joints, a flat cap and the ink crest. It reads as the hard line against the soft ridge.
+- **Tile card and Field guide** explain the difference, and why it matters here. The ridges were built by floods the levees now hold back, so the ground the towns stand on is no longer renewed.

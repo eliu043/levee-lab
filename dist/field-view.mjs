@@ -7,10 +7,11 @@
 // Same contract as drawDesigned (designed-view.mjs): drawing only, no game rules.
 import {habitatAt,households,starvedEdge,WINTER_LEVEL,RAISED_FLOOR} from './island-model.mjs';
 import {propagateSurge} from './marsh-resilience.mjs';
-import {leveeConnections} from './levee-art.mjs';
+import {leveeConnections,leveeSkeleton} from './levee-art.mjs';
 import {drawEcologyOverlay} from './ecology-overlay.mjs';
 import {designedSignature} from './designed-view.mjs';
 import {SPECIES_COLOUR} from './species-icons.mjs';
+import {naturalLevees,ridgeWeight,ridgeCurve,ridgeLabel,ridgeLabelCells,RIDGE} from './natural-levee.mjs';
 
 const COLS=36;
 export const fieldPalette={
@@ -76,11 +77,28 @@ export function defenseLine(g,world,S,width,colour){
   T.forEach((t,i)=>{if(!isDefense(t)&&!isMapped(t))return;const ends=leveeConnections(world,i,COLS);
    if(!ends.length&&bold===isDefense(t)){g.moveTo(cx(t)-.01,cy(t));g.lineTo(cx(t),cy(t))}
    for(const [dx,dy] of ends){if(dx<0||dy<0)continue;const u=T[i+dx+dy*COLS];if(bold!==(isDefense(t)&&isDefense(u)))continue;g.moveTo(cx(t),cy(t));g.lineTo(cx(t)+dx*S,cy(t)+dy*S)}});};
- for(const [w,c] of [[S*.36,'#ffffff'],[S*.22,colour]]){g.strokeStyle=c;g.lineWidth=w;segments(true);g.stroke()}
+ // Standing levees follow the centreline (leveeSkeleton), so a diagonal run reads as one line, not a staircase.
+ const {lines,out}=leveeSkeleton(world,COLS,isDefense),spine=()=>{g.beginPath();for(const line of lines){const pts=line.map(i=>[cx(T[i]),cy(T[i])]);
+  for(const [k,j] of [[0,line[0]],[pts.length,line.at(-1)]]){const o=out.get(j);if(o){const p=k?pts.at(-1):pts[0],e=[p[0]+o[0]*S/2,p[1]+o[1]*S/2];k?pts.push(e):pts.unshift(e)}}
+  if(pts.length===1)pts.push([pts[0][0]+.01,pts[0][1]]);pts.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y))}};
+ for(const [w,c] of [[S*.36,'#ffffff'],[S*.22,colour]]){g.strokeStyle=c;g.lineWidth=w;spine();g.stroke()}
  g.strokeStyle=colour;g.lineWidth=Math.max(1,S*.07);segments(false);g.stroke();
 // Weakened levee: red beads along the line, one per lost point of health.
  for(const t of world.tiles){if(t.type!=='levee'||!(t.leveeHealth<3))continue;g.fillStyle=accents.threat;
   for(let n=0;n<3-t.leveeHealth;n++)g.fillRect(cx(t)-S*.08+(n?S*.14:-S*.07),cy(t)-S*.07,S*.14,S*.14)}
+}
+
+// Natural levees: a warm wash over the ridge, stronger where it stands higher, and a dashed crest that
+// curves with the old bank. Drawn under the engineered levee, which is the hard line.
+export function naturalLeveeLine(g,world,S){
+ const r=naturalLevees(world),T=world.tiles;
+ for(let i=0;i<T.length;i++){const f=ridgeWeight(r,i);if(!f||T[i].type==='water')continue;g.globalAlpha=.16+.22*f;g.fillStyle=RIDGE.tint;g.fillRect(T[i].x*S,T[i].y*S,S,S)}
+ g.globalAlpha=1;g.strokeStyle=RIDGE.line;g.lineWidth=Math.max(1,S*.09);g.lineCap='round';g.setLineDash([S*.28,S*.2]);g.beginPath();
+ for(const line of r.lines)ridgeCurve(g,line.map(i=>[(T[i].x+.5)*S,(T[i].y+.5)*S]));g.stroke();g.setLineDash([]);
+ const lc=ridgeLabelCells(world,r);if(!lc)return;
+ const [a,b]=lc.map(i=>T[i]),ang=Math.atan2(b.y-a.y,b.x-a.x),flip=Math.abs(ang)>Math.PI/2?Math.PI:0;
+ g.save();g.translate((a.x+.5)*S,(a.y+.5)*S);g.rotate(ang+flip);g.font=`italic 600 ${Math.max(9,S*.42)}px "Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif`;g.textAlign='left';g.textBaseline='middle';
+ const txt=ridgeLabel(r);g.lineWidth=3;g.strokeStyle='rgba(255,253,246,.9)';g.strokeText(txt,S*.5,-S*.55);g.fillStyle=RIDGE.label;g.fillText(txt,S*.5,-S*.55);g.restore();
 }
 
 const makeCanvas=(w,h)=>{if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -89,6 +107,7 @@ function renderBase(world,width,height){
  g.fillStyle=P.paper;g.fillRect(0,0,width,height);
  const starved=new Set(starvedEdge(world));
  world.tiles.forEach((t,i)=>paintCell(g,t.x*S,t.y*S,S,t,{species:speciesOf(world,i),starved:starved.has(i)}));
+ naturalLeveeLine(g,world,S);
  defenseLine(g,world,S,width,P.ink);
  // Water sources: small ink chevrons pointing inland.
  const H=world.tiles.length/COLS;
@@ -168,14 +187,15 @@ const SWATCHES={
  water:[{type:'water'},['shrimp']],marsh:[{type:'marsh'},[]],starved:[{type:'marsh'},[],{starved:true}],
  species:[{type:'marsh'},['bird','alligator','beetle']],forest:[{type:'forest',elevation:2},[]],swamp:[{type:'forest',elevation:1.2},['bird']],
  developed:[{type:'developed',coverCode:23},[]],wet:[{type:'developed',coverCode:23},[],{wet:true}],raised:[{type:'developed',coverCode:23,elevation:2.5},[]],
- datacenter:[{type:'developed',dataCenter:true},[]],levee:'levee',mapped:'mapped',winter:'winter',hyacinth:[{type:'water',hyacinth:true},[]],nutria:[{type:'marsh',nutria:true},[]],
+ datacenter:[{type:'developed',dataCenter:true},[]],levee:'levee',ridge:'ridge',mapped:'mapped',winter:'winter',hyacinth:[{type:'water',hyacinth:true},[]],nutria:[{type:'marsh',nutria:true},[]],
  drowned:[{type:'water',drowned:true},[]],forsale:[{type:'developed',coverCode:22,family:{status:'selling'}},[]],buyout:[{type:'meadow',buyout:true},[]],diversion:[{type:'water',kind:'diversion'},[]]
 };
-export const fieldLegendItems=[['marsh','Marsh · nine pixels'],['starved','Starved marsh · thinning'],['species','Species · one pixel each'],['water','Water'],['forest','Forest'],['swamp','Cypress swamp'],['developed','Households · one each'],['wet','Households in the winter water'],['raised','Raised homes'],['winter','Winter water on dry ground'],['levee','Levee · holds water back'],['mapped','Mapped defense · not a barrier in the model'],['datacenter','Data center'],['hyacinth','Hyacinth'],['nutria','Nutria'],['drowned','Drowned marsh'],['forsale','House for sale'],['buyout','Bought-out lot'],['diversion','Sediment diversion']];
+export const fieldLegendItems=[['marsh','Marsh · nine pixels'],['starved','Starved marsh · thinning'],['species','Species · one pixel each'],['water','Water'],['forest','Forest'],['swamp','Cypress swamp'],['developed','Households · one each'],['wet','Households in the winter water'],['raised','Raised homes'],['winter','Winter water on dry ground'],['levee','Levee · engineered wall, holds water back'],['ridge','Natural levee · higher ground the river built, no barrier'],['mapped','Mapped defense · not a barrier in the model'],['datacenter','Data center'],['hyacinth','Hyacinth'],['nutria','Nutria'],['drowned','Drowned marsh'],['forsale','House for sale'],['buyout','Bought-out lot'],['diversion','Sediment diversion']];
 export function drawFieldSwatch(target,key){
  const spec=SWATCHES[key];if(!spec)return;const g=target.getContext('2d'),S=target.width;
  g.clearRect(0,0,S,target.height);g.fillStyle=P.paper;g.fillRect(0,0,S,target.height);
  if(spec==='levee'){g.lineCap='round';for(const [w,c] of [[S*.36,'#fff'],[S*.22,P.ink]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(S*.15,S/2);g.lineTo(S*.85,S/2);g.stroke()}return}
+ if(spec==='ridge'){g.globalAlpha=.4;g.fillStyle=RIDGE.tint;g.fillRect(0,S*.2,S,S*.6);g.globalAlpha=1;g.strokeStyle=RIDGE.line;g.lineWidth=Math.max(1,S*.09);g.lineCap='round';g.setLineDash([S*.2,S*.14]);g.beginPath();g.moveTo(S*.1,S*.6);g.quadraticCurveTo(S*.5,S*.25,S*.9,S*.5);g.stroke();g.setLineDash([]);return}
  if(spec==='mapped'){g.strokeStyle=P.ink;g.lineWidth=Math.max(1,S*.07);g.lineCap='round';g.beginPath();g.moveTo(S*.15,S/2);g.lineTo(S*.85,S/2);g.stroke();return}
  if(spec==='winter'){BANDS.forEach(([,c],n)=>{g.fillStyle=c;g.fillRect(n*S/4,S*.25,S/4,S*.5)});return}
  const [tile,species,opts={}]=spec;

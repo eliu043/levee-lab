@@ -17,6 +17,7 @@ body.playing #play.world{
  .board-wrap{position:absolute;inset:0;margin:0;border:0;border-radius:0;max-height:none;height:100%;background:transparent;overflow:auto;scrollbar-width:none;display:flex}
  .board-wrap::-webkit-scrollbar{display:none}
  .board-wrap.dragging{cursor:grabbing}
+ .board-wrap.zoomed #board{cursor:grab}.board-wrap.dragging #board{cursor:grabbing}
  /* zoomed: room around the map so any tile can be brought to the clear centre */
  .board-wrap.zoomed{padding:45vh 45vw}
  #board{margin:auto;box-shadow:0 0 0 2px var(--card-ink),0 18px 60px #0b120e80;cursor:pointer}

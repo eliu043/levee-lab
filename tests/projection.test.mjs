@@ -63,7 +63,11 @@ test('the Planner is measured against doing nothing, and previews show the chart
 test('the restoration finder and action preview agree on charter credit and sediment loss',()=>{
  const w=world('ecologist');
  advanceSeason(w);
- const water=3*36+9,land=6*36+24;
+ // A site at the open-water edge that sediment cannot reach, and one that would count, found on the board.
+ const eligible=w.tiles.flatMap((t,i)=>tileActions(w,i).some(a=>a.id==='restore')?[i]:[]);
+ const water=eligible.find(i=>/sediment does not reach/.test(restorationOutlook(w,i)?.reason??''));
+ const land=eligible.find(i=>restorationOutlook(w,i)?.counts===true);
+ assert.ok(water!==undefined&&land!==undefined);
  const before=structuredClone(w);
  const waterSite=restorationOutlook(w,water);
  const landSite=restorationOutlook(w,land);

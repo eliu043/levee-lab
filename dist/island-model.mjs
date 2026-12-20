@@ -155,12 +155,15 @@ export function deeperAt(w,before,after,{established=false}={}){
  return w.tiles.flatMap((t,i)=>t.type==='developed'&&(!established||t.originalHome)&&before.flooded[i]&&after.flooded[i]&&after.heads[i]-before.heads[i]>=DEEPER_NOTICE?[{i,by:after.heads[i]-before.heads[i]}]:[]);
 }
 const SEDIMENT_PASSES=new Set(['water','marsh','mud']);
-// Tiles a diversion's sediment reaches: a walk from each diversion through water, marsh and mud.
+// Low swamp forest (cypress on wet ground, the game's swamp) floods with the river too, so sediment
+// carries through it; forest on higher, drier ground stops it.
+export const sedimentPasses=t=>SEDIMENT_PASSES.has(t.type)||(t.type==='forest'&&t.elevation<1.5);
+// Tiles a diversion's sediment reaches: a walk from each diversion through water, marsh, mud and swamp.
 export function sedimentReach(w){
  const dist=new Map(),queue=[];
  w.tiles.forEach((t,i)=>{if(t.kind==='diversion'&&t.type==='water'){dist.set(i,0);queue.push(i)}});
  for(let a=0;a<queue.length;a++){const i=queue[a],d=dist.get(i);if(d>=DIVERSION_REACH)continue;
-  for(const j of neighbors(i))if(!dist.has(j)&&SEDIMENT_PASSES.has(w.tiles[j].type)){dist.set(j,d+1);queue.push(j)}}
+  for(const j of neighbors(i))if(!dist.has(j)&&sedimentPasses(w.tiles[j])){dist.set(j,d+1);queue.push(j)}}
  return new Set(dist.keys());
 }
 // A canal where it passes through a levee line (levee on both sides). It is kept dredged for
@@ -449,7 +452,7 @@ export function eligibility(w,tool,i,special=false){
  if(tool==='levee')return (t.type==='levee'&&t.leveeHealth<3)||(['meadow','marsh','sand','mud'].includes(t.type)&&!t.garden&&neighbors(i).some(j=>['water','levee'].includes(w.tiles[j].type)))?null:'Build beside water or another levee; repair a damaged levee.';
  if(tool==='remove')return t.type==='levee'?null:'Select an existing levee.';
  if(tool==='buylot'||tool==='buyout')return t.type==='developed'&&t.family?.status==='selling'?null:'Only a home whose family has put it up for sale.';
- if(tool==='diversion')return w.tiles.some(x=>x.kind==='diversion')?'The preserve has one diversion; it is already open.':t.type==='levee'&&neighbors(i).some(j=>['water','marsh'].includes(w.tiles[j].type))?null:'Open a diversion through a levee that faces water or marsh.';
+ if(tool==='diversion')return w.tiles.some(x=>x.kind==='diversion')?'The preserve has one diversion; it is already open.':t.type==='levee'&&neighbors(i).some(j=>w.tiles[j].type!=='levee'&&sedimentPasses(w.tiles[j]))?null:'Open a diversion through a levee that faces water, marsh or swamp.';
  if(tool==='house')return (t.type==='developed'&&(t.damaged||((special||w.scenario)&&t.elevation<RAISED_FLOOR&&!t.dataCenter)))||(['meadow','sand','forest'].includes(t.type)&&!t.flooded&&!t.garden)?null:'Build on dry meadow, sand, or forest, or select low or damaged development to upgrade.';
  if(tool==='harvest')return (fishable(w,i)&&t.harvestedAt!==w.season)||(t.garden&&t.cropAge>=2&&!t.flooded)?null:'Fish beside healthy habitat once per tile per season, or harvest a mature garden.';
  if(tool==='farm')return t.type==='meadow'&&t.salt==='fresh'&&!t.flooded&&!t.garden?null:'Gardens need fresh, dry meadow.';
@@ -753,7 +756,8 @@ export function groundElevations(tiles,{width=WIDTH,height=HEIGHT}={}){
   if(t.type==='water'||!t.ground)return 0;
   // A levee is as high as its crest; drained land behind levees sits below sea level, held at
   // 0.05 (about -0.5 m) so it reads as a bowl without leaving the drawn range.
-  const m=t.type==='levee'?t.ground.max:t.ground.median;
+  // Homes stand on the built part of their tile (ground.built), not on the marsh around them.
+  const m=t.type==='levee'?t.ground.max:t.type==='developed'&&t.ground.built!=null?t.ground.built:t.ground.median;
   return Math.round(Math.min(4.5,Math.max(.05,gameHeight(m)))*20)/20});
  const own=tiles.map(coverHeight),round=v=>Math.round(v*20)/20;
  return tiles.map((t,i)=>{

@@ -5,7 +5,8 @@ import {ensureEconomy,applyGrant,grantAvailable,grantProgress,GRANTS} from './ec
 // The map is drawn in the field language (field-view.mjs). To return to the pixel-art map, import these four from './designed-view.mjs' instead.
 import {drawField as drawDesigned,drawFieldSwatch as drawDesignedSwatch,fieldLegendItems as designedLegendItems,accents as designedAccents} from './field-view.mjs';
 import {iconSVG,SPECIES_LABEL,roleIconSVG} from './species-icons.mjs';
-import {drawAxon,axonIndex,axonPoint,HOME_RISK,depthColour} from './axon-view.mjs';
+import {drawAxon,axonIndex,axonPoint,HOME_RISK,depthColour,usesLandscapeArt} from './axon-view.mjs';
+import {landscapeColours} from './axon-landscape.mjs';
 import {sectionData} from './water-path.mjs';
 import {drawSection,sectionNote} from './section-view.mjs';
 import {designedSignature} from './designed-view.mjs';
@@ -21,6 +22,7 @@ import {ALMANAC,ONE_RULE,premise,briefing,evidence,reportLines,stewardshipStyle,
 import {prologue,seasonCard,storyStart,ecologistReach} from './narrative.mjs';
 import {ensureSupport,supportTotal,supportSentence,groupSentence,GROUPS,GROUP_MAX,SUPPORT_MAX,REMOVED_AT} from './support.mjs';
 import {drawScene,hasScene} from './event-art.mjs';
+import {onNaturalLevee,ridgeText} from './natural-levee.mjs';
 const $=s=>document.querySelector(s),canvas=$('#board'),ctx=canvas.getContext('2d');
 const STORAGE='levee-lab-real-places-v1';
 const nutriaCharterNote=`Clearing protects existing marsh. The charter counts marsh you restore that survives the ${PROJECTION_YEARS}-year projection.`;
@@ -28,7 +30,10 @@ const protectionLevels={winter:WINTER_LEVEL,rain:1.65,extreme:2.6};
 let protectionScenario='forecast',protectionPreview=null;
 let outlook=null,ecology=null,ecologySpecies='foodweb';
 let lastDeltas={},habitatDeltas={},running=false,speed=1,lastTick=performance.now(),undoAfter=null;
-let zoom=1;
+let zoom=1,fitScale=1,res=1;
+// The map is laid out in a fixed 1152×960 drawing space; the canvas holds as many pixels as the
+// screen shows (up to a cap), so lines stay crisp when zoomed in.
+const MAP_W=1152,MAP_H=960,MAX_MAP_PX=4608;
 
 const catalogRequest=new AbortController();
 const catalogDeadline=setTimeout(()=>catalogRequest.abort(),10000);
@@ -157,18 +162,19 @@ function draw(){
   restorationSites:comparison?null:restorationSites,
   eligibleTiles:showEligible&&!comparison?world.tiles.flatMap((_,i)=>!restorationSites?.has(i)&&tileActions(world,i).length?[i]:[]):[]};
  let axonInfo=null;
- if(mapView==='plan'&&planReading){const rd=readingState();drawReading(ctx,rd.shown,rd.data,planReading,canvas.width,canvas.height,{large:true,selected,changed:rd.changed?.[planReading],eligibleTiles:options.eligibleTiles})}
- else if(mapView==='axon'){const rd=planReading?readingState():null;axonInfo=drawAxon(ctx,world,canvas.width,canvas.height,{...options,mode:axonMode,caption:false,rotation,lens:planReading?{key:planReading,values:rd.data.values[planReading],ramp:READINGS.find(r=>r.key===planReading).ramp}:null})}
- else drawDesigned(ctx,world,canvas.width,canvas.height,options);
+ ctx.setTransform(res,0,0,res,0,0);ctx.imageSmoothingEnabled=mapView==='axon';canvas.style.imageRendering=mapView==='axon'?'auto':'pixelated';
+ if(mapView==='plan'&&planReading){const rd=readingState();drawReading(ctx,rd.shown,rd.data,planReading,MAP_W,MAP_H,{large:true,selected,changed:rd.changed?.[planReading],eligibleTiles:options.eligibleTiles})}
+ else if(mapView==='axon'){const rd=planReading?readingState():null;axonInfo=drawAxon(ctx,world,MAP_W,MAP_H,{...options,scale:res,mode:axonMode,caption:false,rotation,lens:planReading?{key:planReading,values:rd.data.values[planReading],ramp:READINGS.find(r=>r.key===planReading).ramp}:null})}
+ else drawDesigned(ctx,world,MAP_W,MAP_H,options);
  renderSection();
  renderRail();renderViewCaption(axonInfo);
  const backdrop=$('#mapBackdrop')?.getContext('2d');
  if(backdrop)backdrop.drawImage(canvas,0,0,backdrop.canvas.width,backdrop.canvas.height);
 }
 function tilePoint(i){
- if(mapView==='axon')return axonPoint(world,i,canvas.width,canvas.height,rotation);
+ if(mapView==='axon')return axonPoint(world,i,MAP_W,MAP_H,rotation);
  const t=world.tiles[i];
- return {x:(t.x+.5)*canvas.width/WIDTH,y:(t.y+.5)*canvas.height/HEIGHT};
+ return {x:(t.x+.5)*MAP_W/WIDTH,y:(t.y+.5)*MAP_H/HEIGHT};
 }
 function positionTileMenu(){
  const popover=$('#tilePopover'),tether=$('#tileTether');
@@ -178,8 +184,8 @@ function positionTileMenu(){
 
  const stage=$('#mapStage'),map=canvas.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
  const point=tilePoint(selected);
- const x=map.left-bounds.left+point.x*map.width/canvas.width;
- const y=map.top-bounds.top+point.y*map.height/canvas.height;
+ const x=map.left-bounds.left+point.x*map.width/MAP_W;
+ const y=map.top-bounds.top+point.y*map.height/MAP_H;
  const w=stage.clientWidth,h=stage.clientHeight;
  const visible=x>=0&&x<=w&&y>=0&&y<=h;
  popover.style.visibility=tether.style.visibility=visible||comparison?'visible':'hidden';
@@ -230,17 +236,24 @@ function focusTileMenu(){
 function centerSelectedTile(){
  const viewport=$('#mapViewport');
  const point=tilePoint(selected>=0?selected:15*WIDTH+18);
- const scale=canvas.getBoundingClientRect().width/canvas.width;
+ const scale=canvas.getBoundingClientRect().width/MAP_W;
  viewport.scrollLeft=canvas.offsetLeft+point.x*scale-viewport.clientWidth/2;
  viewport.scrollTop=canvas.offsetTop+point.y*scale-viewport.clientHeight/2;
 }
+const ZOOM_MAX=4;
+function zoomControls(){$('#zoomLabel').textContent=zoom===1?'Fit':`${Math.round(zoom*10)/10}×`;$('#zoomOut').disabled=zoom===1;$('#zoomIn').disabled=zoom>=ZOOM_MAX}
+// Resize the canvas's pixel buffer to what the screen shows. Returns true when it changed.
+function fitResolution(){
+ const want=Math.min(MAX_MAP_PX/MAP_W,Math.max(1,fitScale*zoom*(window.devicePixelRatio||1)));
+ const w=Math.round(MAP_W*want);if(w===canvas.width)return false;
+ res=want;canvas.width=w;canvas.height=Math.round(MAP_H*want);return true;
+}
 function updateView(center=false){
- renderEcology();canvas.width=1152;canvas.height=960;
- canvas.style.imageRendering='pixelated';
+ renderEcology();
  const viewport=$('#mapViewport');document.body.classList.add('designed-map');viewport.classList.toggle('zoomed',zoom>1);
- const maxHeight=Math.max(40,viewport.clientHeight-2),availableWidth=Math.max(40,viewport.clientWidth-2),fit=Math.min(availableWidth/canvas.width,maxHeight/canvas.height);
- canvas.style.width=`${Math.floor(canvas.width*fit*zoom)}px`;canvas.style.marginInline=zoom===1?'auto':'0';
- $('#zoomLabel').textContent=zoom===1?'Fit':`${zoom}×`;$('#zoomOut').disabled=zoom===1;$('#zoomIn').disabled=zoom===3;
+ const maxHeight=Math.max(40,viewport.clientHeight-2),availableWidth=Math.max(40,viewport.clientWidth-2),fit=Math.min(availableWidth/MAP_W,maxHeight/MAP_H);
+ fitScale=fit;fitResolution();canvas.style.width=`${Math.floor(MAP_W*fit*zoom)}px`;canvas.style.marginInline=zoom===1?'auto':'0';
+ zoomControls();
  $('#viewNote').textContent='North ↑. Each tile is about 309 m. Corners are rounded and textures run across tiles, but each tile center keeps its sourced type. Yellow marks you, red marks threats, teal marks protection.';
  canvas.setAttribute('aria-label',`Interactive real-location landscape. Select a tile to open actions beside it. Use arrow keys to move and Enter to open the menu.`);
  if(world){draw();renderLegend()}
@@ -581,7 +594,7 @@ function familyLines(t){
 function inspect(i){
  const t=world.tiles[i],testing=layer==='ecology'&&ecologySpecies==='protection'&&protectionScenario!=='forecast',selectedProtection=testing?protectionPreview:outlook;$('#tileTip').classList.remove('error');$('#tileTip').textContent=`${TYPES[t.type]} · ${t.salt}${t.hyacinth?' · water hyacinth':''}${t.nutria?' · nutria':''}`;
  const people=households(t);
- const details=[...familyLines(t),people&&!t.family?`${people} household${people===1?'':'s'} · new home${t.fill?' · on fill':''}`:null,t.fill&&!people?'Fill: displaces surge water onto tiles within two':null,t.type==='marsh'?`Marsh patch: ${outlook.patchSizes[i]} connected tiles · ${t.nutria?'grazed':t.saltAge?'modeled stress':'healthy vegetation'}`:null,selectedProtection.protectedTiles.includes(i)?`Marsh-buffered in ${testing?'the selected test':'the next forecast'}: dry with buffering, exposed without it.`:null,...((layer==='ecology'&&ecology)?[`Habitat: ${Object.keys(ecology.masks[i]).filter(k=>ecology.masks[i][k]).map(k=>ECOLOGY_SPECIES[k]).join(', ')||'none of the tracked species'}`,t.type==='marsh'?`Shrimp nursery access: ${ecology.preyCounts[i]} tiles (needs ${FEEDING_THRESHOLD}) · bird feeding ${ecology.feeding[i]?'supported':'not supported'}`:null]:[]),world.geography?`Source: ${t.coverName??'Unknown class'} (C-CAP ${t.coverCode??'?'})`:null,world.geography?`${t.latitude.toFixed(5)}°N, ${Math.abs(t.longitude).toFixed(5)}°W`:null,t.waterName?`Mapped water: ${t.waterName}`:null,t.mappedDefense?'Mapped USACE defense intersects this cell (coarse representation).':null,t.kind==='sea'?'Coastal water':null,t.kind==='diversion'?'Sediment diversion: river water and sediment enter the marsh here.':null,t.drowned&&t.type==='water'?'Drowned marsh: open water now. No sediment reached it.':null,t.type==='marsh'&&starvedEdge(world).includes(i)?'Starved marsh edge: no sediment reaches it, so it may drown when the season ends.':null,t.garden?`Food garden · ${t.cropAge}/2 seasons to harvest`:null,t.type==='levee'?`Levee condition ${t.leveeHealth}/3`:null,t.dataCenter?(t.damaged?'Data center · flood damaged':'Data center footprint'):t.type==='developed'?(t.damaged?'Flood damaged':t.elevation>=2.4?'Home on a raised foundation':'Low home'):null,t.type==='forest'?`Tree age ${t.treeAge} seasons`:null,t.type==='mud'?`Mud establishment ${t.mudAge}/3 non-salty seasons`:null,t.sediment&&t.type==='water'?`Silt ${t.sediment}/6 seasons`:null,t.hyacinth?'Hyacinth blocks usable aquatic habitat.':null,t.nutria?'Nutria may graze this marsh. Clear before advancing.':null,t.protectedHabitat?'Protected from scheduled housing.':null,pendingHousing(world).includes(i)?'Housing is scheduled when this season resolves.':null,t.saltAge?`Salt stress ${t.saltAge}/${saltStressLimit(world)} seasons`:null,(testing?protectionPreview.risk:risk).includes(i)?`Red: exposed in ${testing?'the selected water test':'the next forecast'}.`:null].filter(Boolean);
+ const details=[...familyLines(t),people&&!t.family?`${people} household${people===1?'':'s'} · new home${t.fill?' · on fill':''}`:null,t.fill&&!people?'Fill: displaces surge water onto tiles within two':null,t.type==='marsh'?`Marsh patch: ${outlook.patchSizes[i]} connected tiles · ${t.nutria?'grazed':t.saltAge?'modeled stress':'healthy vegetation'}`:null,selectedProtection.protectedTiles.includes(i)?`Marsh-buffered in ${testing?'the selected test':'the next forecast'}: dry with buffering, exposed without it.`:null,...((layer==='ecology'&&ecology)?[`Habitat: ${Object.keys(ecology.masks[i]).filter(k=>ecology.masks[i][k]).map(k=>ECOLOGY_SPECIES[k]).join(', ')||'none of the tracked species'}`,t.type==='marsh'?`Shrimp nursery access: ${ecology.preyCounts[i]} tiles (needs ${FEEDING_THRESHOLD}) · bird feeding ${ecology.feeding[i]?'supported':'not supported'}`:null]:[]),world.geography?`Source: ${t.coverName??'Unknown class'} (C-CAP ${t.coverCode??'?'})`:null,t.coverMix?`Land cover across the tile: ${Object.entries(t.coverMix).map(([k,n])=>`${Math.round(n/25*100)}% ${(TYPES[k]??k).toLowerCase()}`).join(', ')}`:null,world.geography?`${t.latitude.toFixed(5)}°N, ${Math.abs(t.longitude).toFixed(5)}°W`:null,t.waterName?`Mapped water: ${t.waterName}`:null,onNaturalLevee(world,i)?`On ${ridgeText(world)}: higher ground the river built, flood by flood. It holds no water back, and behind the levees it is no longer renewed.`:null,t.type==='levee'?'Engineered levee: a wall that holds water back in the model.':null,t.mappedDefense?'Mapped USACE defense intersects this cell (coarse representation).':null,t.kind==='sea'?'Coastal water':null,t.kind==='diversion'?'Sediment diversion: river water and sediment enter the marsh here.':null,t.drowned&&t.type==='water'?'Drowned marsh: open water now. No sediment reached it.':null,t.type==='marsh'&&starvedEdge(world).includes(i)?'Starved marsh edge: no sediment reaches it, so it may drown when the season ends.':null,t.garden?`Food garden · ${t.cropAge}/2 seasons to harvest`:null,t.type==='levee'?`Levee condition ${t.leveeHealth}/3`:null,t.dataCenter?(t.damaged?'Data center · flood damaged':'Data center footprint'):t.type==='developed'?(t.damaged?'Flood damaged':t.elevation>=2.4?'Home on a raised foundation':'Low home'):null,t.type==='forest'?`Tree age ${t.treeAge} seasons`:null,t.type==='mud'?`Mud establishment ${t.mudAge}/3 non-salty seasons`:null,t.sediment&&t.type==='water'?`Silt ${t.sediment}/6 seasons`:null,t.hyacinth?'Hyacinth blocks usable aquatic habitat.':null,t.nutria?'Nutria may graze this marsh. Clear before advancing.':null,t.protectedHabitat?'Protected from scheduled housing.':null,pendingHousing(world).includes(i)?'Housing is scheduled when this season resolves.':null,t.saltAge?`Salt stress ${t.saltAge}/${saltStressLimit(world)} seasons`:null,(testing?protectionPreview.risk:risk).includes(i)?`Red: exposed in ${testing?'the selected water test':'the next forecast'}.`:null].filter(Boolean);
  const creatures=[];if(t.type==='water'&&t.salt==='brackish'&&!t.hyacinth)creatures.push('🦪');if(fishable(world,i))creatures.push('🦐');if(t.type==='marsh'&&t.salt!=='salty'&&!t.nutria)creatures.push('🐊');if(['forest','marsh'].includes(t.type)&&!t.nutria)creatures.push('🐦');
  const title=`${t.dataCenter?'Data center':TYPES[t.type]} · ${t.x+1}, ${t.y+1}`;
  $('#tileHeading').textContent=title;
@@ -892,12 +905,18 @@ function renderLegend(){
  const accentKey=accent(designedAccents.you,'Yellow: you — selection, eligible tiles, last action','outline:1px solid '+designedAccents.ink)+accent(designedAccents.threat,'Red: threats — flood risk, nutria, hyacinth, damage, planned housing, data center')+accent(designedAccents.protect,'Teal: protected in a preview');
  if(layer==='sediment'){node.innerHTML=accent('#a8641e','Brown: marsh the diversion’s sediment reaches. It holds.')+accent(designedAccents.threat,'Red stipple: starved marsh at the open-water edge. Some drowns each season.')+`<span>${world?.tiles.some(t=>t.kind==='diversion')?'Sediment spreads through water, marsh and mud, never across a levee.':'No diversion is open: the river is leveed off, so no sediment reaches the preserve.'}</span>`;return}
  if(layer==='salt'){node.innerHTML='<span><i class="salt-key fresh"></i> Fresh</span><span><i class="salt-key brackish"></i> Brackish</span><span><i class="salt-key salty"></i> Salty</span><span>Salinity markers appear on water tiles.</span>'+accentKey;return}
- node.innerHTML=designedLegendItems.map(([key,label])=>`<span><canvas width="32" height="32" data-designed-key="${key}" aria-hidden="true"></canvas>${label}</span>`).join('')+accentKey+'<span>Each coloured pixel is one species the tile supports. Select a tile to meet them.</span>';
+ const landscapeArt=mapView==='axon'&&usesLandscapeArt(world,layer,planReading);
+ const artLabels={water:'Open water',marsh:'Marsh',forest:'Forest and cypress swamp'};
+ const items=landscapeArt?designedLegendItems.filter(([key])=>key!=='swamp'):designedLegendItems;
+ node.innerHTML=items.map(([key,label])=>landscapeArt&&artLabels[key]
+  ?accent(landscapeColours[key][0],artLabels[key])
+  :`<span><canvas width="32" height="32" data-designed-key="${key}" aria-hidden="true"></canvas>${label}</span>`).join('')+accentKey
+  +(landscapeArt?'':'<span>Each coloured pixel is one species the tile supports. Select a tile to meet them.</span>');
  for(const c of node.querySelectorAll('canvas'))drawDesignedSwatch(c,c.dataset.designedKey);
 }
-function canvasIndex(e){const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)/rect.width*canvas.width,py=(e.clientY-rect.top)/rect.height*canvas.height;
+function canvasIndex(e){const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)/rect.width*MAP_W,py=(e.clientY-rect.top)/rect.height*MAP_H;
  if(mapView==='axon')return axonIndex(px,py);
- const x=Math.floor(px/canvas.width*WIDTH),y=Math.floor(py/canvas.height*HEIGHT);return x>=0&&x<WIDTH&&y>=0&&y<HEIGHT?y*WIDTH+x:-1;
+ const x=Math.floor(px/MAP_W*WIDTH),y=Math.floor(py/MAP_H*HEIGHT);return x>=0&&x<WIDTH&&y>=0&&y<HEIGHT?y*WIDTH+x:-1;
 }
 canvas.onclick=e=>{
  if(dragMoved){dragMoved=false;return}
@@ -907,9 +926,9 @@ canvas.onclick=e=>{
  else closeTileMenu();
 };
 $('#mapViewport').addEventListener('scroll',positionTileMenu,{passive:true});
-// Drag the landscape to pan when zoomed in.
+// Click and hold to drag the landscape around when zoomed in.
 let drag=null,dragMoved=false;
-canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;const v=$('#mapViewport');drag={x:e.clientX,y:e.clientY,left:v.scrollLeft,top:v.scrollTop};dragMoved=false});
+$('#mapViewport').addEventListener('pointerdown',e=>{if(e.button!==0||zoom===1||e.target.closest('#tilePopover,button,a,input'))return;const v=$('#mapViewport');drag={x:e.clientX,y:e.clientY,left:v.scrollLeft,top:v.scrollTop};dragMoved=false});
 window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!dragMoved&&Math.hypot(dx,dy)<6)return;dragMoved=true;const v=$('#mapViewport');v.scrollLeft=drag.left-dx;v.scrollTop=drag.top-dy;v.classList.add('dragging')});
 window.addEventListener('pointerup',()=>{drag=null;$('#mapViewport').classList.remove('dragging')});
 // Menu items that stand in for the header buttons, and close the menu after a choice.
@@ -942,7 +961,7 @@ canvas.onkeydown=e=>{
  }else{
   selectTile(i,{menu:false});
   const viewport=$('#mapViewport').getBoundingClientRect(),map=canvas.getBoundingClientRect(),point=tilePoint(i);
-  const px=map.left+point.x*map.width/canvas.width,py=map.top+point.y*map.height/canvas.height;
+  const px=map.left+point.x*map.width/MAP_W,py=map.top+point.y*map.height/MAP_H;
   if(px<viewport.left||px>viewport.right||py<viewport.top||py>viewport.bottom)centerSelectedTile();
  }
 };
@@ -1007,7 +1026,7 @@ function setMapView(view){
  mapView=view;
  $('#viewPlan').setAttribute('aria-pressed',String(view==='plan'));$('#viewAxon').setAttribute('aria-pressed',String(view==='axon'));
  document.body.classList.toggle('axon-view',view==='axon');
- syncAxonButtons();draw();positionTileMenu();
+ syncAxonButtons();draw();renderLegend();positionTileMenu();
 }
 // The axon draws this season's water unless asked for the winter test or the map 30 years out.
 function setAxonMode(mode){axonMode=mode;syncAxonButtons();draw()}
@@ -1082,8 +1101,28 @@ function renderSection(){
  drawSection($('#sectionCanvas'),world,sectionCache.data,{preview:Boolean(proposed)});
  $('#sectionNote').innerHTML=sectionNote(world,sectionCache.data,{preview:Boolean(proposed)}).map(line=>`<p>${line}</p>`).join('');
 }
-$('#zoomIn').onclick=()=>{zoom=Math.min(3,zoom+1);updateView(true)};
-$('#zoomOut').onclick=()=>{zoom=Math.max(1,zoom-1);updateView(true)};
+$('#zoomIn').onclick=()=>{zoom=Math.min(ZOOM_MAX,Math.floor(zoom)+1);updateView(true)};
+$('#zoomOut').onclick=()=>{zoom=Math.max(1,Math.ceil(zoom)-1);updateView(true)};
+// Scroll to zoom about the cursor. Only the canvas's displayed size changes, so nothing redraws.
+function zoomAt(next,clientX,clientY){
+ next=Math.min(ZOOM_MAX,Math.max(1,next));if(next<1.03)next=1;if(next===zoom)return;
+ const viewport=$('#mapViewport'),before=canvas.getBoundingClientRect(),fx=(clientX-before.left)/before.width,fy=(clientY-before.top)/before.height;
+ zoom=next;viewport.classList.toggle('zoomed',zoom>1);
+ canvas.style.width=`${Math.floor(MAP_W*fitScale*zoom)}px`;canvas.style.marginInline=zoom===1?'auto':'0';
+ zoomControls();
+ if(zoom===1){viewport.scrollLeft=0;viewport.scrollTop=0}
+ else{const after=canvas.getBoundingClientRect();viewport.scrollLeft+=after.left+fx*after.width-clientX;viewport.scrollTop+=after.top+fy*after.height-clientY}
+ positionTileMenu();
+ clearTimeout(sharpenTimer);sharpenTimer=setTimeout(()=>{if(fitResolution())draw()},140);
+}
+let sharpenTimer=0;
+$('#mapViewport').addEventListener('wheel',e=>{
+ if(!world)return;
+ if(e.target.closest('#tilePopover'))return;
+ e.preventDefault();
+ const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+ zoomAt(zoom*Math.exp(-dy*(e.ctrlKey?0.01:0.0025)),e.clientX,e.clientY);
+},{passive:false});
 $('#fitMap').onclick=()=>{zoom=1;updateView()};
 window.addEventListener('resize',()=>{if(world)updateView()});
 

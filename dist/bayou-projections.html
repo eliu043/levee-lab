@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Bayou des Familles · Projection comparison</title>
+ <style>
+  :root{color-scheme:light;--ink:#1f2a5c;--paper:#f6f4ee;--gold:#ffcf3f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:#242735;font:15px/1.4 "Avenir Next",Avenir,system-ui,sans-serif}
+  main{max-width:1600px;margin:auto;padding:24px clamp(14px,2.4vw,38px)}
+  header,.controls,.board-head,.key{display:flex;align-items:center;gap:14px}
+  header,.board-head{justify-content:space-between}
+  header a{color:var(--ink);font-size:13px;font-weight:600}
+  h1,h2,p,figure{margin:0}
+  h1{font-size:clamp(24px,3.1vw,39px);letter-spacing:-.035em;line-height:1.06}
+  h2{font-size:15px}
+  .place,.board-head span,.key{color:#5a5c65;font-size:12px}
+  .place{margin-top:5px}
+  .controls{margin-block:20px 13px;flex-wrap:wrap}
+  .switch{display:inline-flex;border:1px solid var(--ink)}
+  button{border:0;padding:8px 13px;background:#fffefa;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  button[hidden]{display:none}
+  button+button{border-left:1px solid var(--ink)}
+  button[aria-pressed="true"]{background:var(--gold)}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .scroller{overflow-x:auto}
+  .comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:710px}
+  figure{border:1px solid var(--ink);background:#fffefa}
+  .board-head{padding:9px 12px;border-bottom:1px solid var(--ink)}
+  canvas{display:block;width:100%;height:auto;background:var(--paper)}
+  .key{margin-top:11px;flex-wrap:wrap}
+  .key[hidden]{display:none}
+  .key span{display:inline-flex;align-items:center;gap:5px}
+  .key i{width:11px;height:11px;border:1px solid #5a5c65}
+  .key #depth-ramp{width:clamp(125px,17vw,235px);height:12px;border:1px solid #5a5c65}
+  #depth-key{padding-bottom:8px;border-bottom:1px solid #d8d4c7}
+  #status{font-size:13px}
+  .error{color:#9a283e}
+ </style>
+</head>
+<body>
+<main>
+ <header>
+  <div><h1>Bayou des Familles</h1><p class="place">Barataria Preserve · Same location and 2× map scale</p></div>
+  <a href="./">Back to the game</a>
+ </header>
+ <div class="controls">
+  <div class="switch" role="group" aria-label="Water view">
+   <button type="button" data-mode="now" aria-pressed="true">Landscape</button>
+   <button type="button" data-mode="winter" aria-pressed="false">Winter test</button>
+   <button type="button" data-mode="depth" aria-pressed="false">Winter depth</button>
+  </div>
+  <p id="status" role="status">Loading the Preserve…</p>
+ </div>
+ <div class="scroller">
+  <div class="comparison">
+   <figure>
+    <figcaption class="board-head"><h2 id="primary-title">Current axon</h2><span>2×</span></figcaption>
+    <canvas data-projection="axon" role="img" aria-label="Bayou des Familles in the current axon"></canvas>
+   </figure>
+   <figure>
+    <figcaption class="board-head"><h2 id="alternate-title">Plan with upright elevations</h2><span>2×</span></figcaption>
+    <canvas data-projection="upright-plan" role="img" aria-label="Bayou des Familles in plan with upright elevations"></canvas>
+   </figure>
+  </div>
+ </div>
+ <div id="depth-key" class="key" aria-label="Water depth above land" hidden>
+  <span>Depth above land</span><span>0 m</span><i id="depth-ramp" aria-hidden="true"></i><span>1.5 m+</span>
+  <span><i style="background:#e2edf0" aria-hidden="true"></i>Open water</span>
+  <span><i style="background:#ece9df" aria-hidden="true"></i>Dry land</span>
+ </div>
+ <div class="key" aria-label="Roof colors">
+  <span><i data-risk="now" aria-hidden="true"></i>Wet this winter</span>
+  <span><i data-risk="later" aria-hidden="true"></i>Wet within 30 years</span>
+  <span><i data-risk="dry" aria-hidden="true"></i>Dry for 30 years</span>
+ </div>
+</main>
+<script type="module">
+ import {axonPoint, drawAxon, HOME_RISK} from './axon-view.mjs';
+ import {createPlaceWorld, levelText, WIDTH} from './island-model.mjs';
+
+ const mapWidth = 1152, mapHeight = 960;
+ const frameWidth = 860, frameHeight = 626;
+ // Match the game at 2× with a 660 px high map viewport, then fit the captured frames side by side.
+ const zoom = 2 * 660 / mapHeight, density = 2;
+ const raster = Math.round(mapWidth * zoom * density) / mapWidth;
+ const params = new URLSearchParams(location.search);
+ const paintedComparison = params.get('compare') === 'painterly';
+ const earlierOblique = !paintedComparison && params.get('projection') === 'elevation-oblique';
+ const focusTile = 19 * WIDTH + (earlierOblique ? 26 : 22);
+ const depthLens = {key:'depth',palette:['#edfbf8','#9af0e8','#40d3fa','#3495f5','#5549ee','#492192']};
+ const status = document.querySelector('#status');
+ const depthKey = document.querySelector('#depth-key');
+ document.querySelector('#depth-ramp').style.background = `linear-gradient(90deg,${depthLens.palette.join(',')})`;
+ const buttons = [...document.querySelectorAll('[data-mode]')];
+ const source = document.createElement('canvas');
+ source.width = Math.round(mapWidth * raster);
+ source.height = Math.round(mapHeight * raster);
+ const sourceContext = source.getContext('2d');
+ const panels = [...document.querySelectorAll('canvas[data-projection]')];
+ if (paintedComparison) {
+  panels[0].dataset.projection = 'upright-plan';
+  panels[1].dataset.painterly = 'true';
+  document.querySelector('#primary-title').textContent = 'Before · Upright plan';
+  document.querySelector('#alternate-title').textContent = 'After · Painterly upright plan';
+  document.querySelector('[data-mode="depth"]').hidden = true;
+ } else if (earlierOblique) {
+  panels[1].dataset.projection = 'elevation-oblique';
+  document.querySelector('#alternate-title').textContent = 'Elevation oblique';
+ }
+ const projectionLabels = {
+  axon: 'current axon',
+  'upright-plan': 'plan with upright elevations',
+  'elevation-oblique': 'elevation oblique'
+ };
+ for (const panel of panels) {
+  panel.width = frameWidth * density;
+  panel.height = frameHeight * density;
+ }
+ for (const swatch of document.querySelectorAll('[data-risk]')) {
+  swatch.style.backgroundColor = HOME_RISK[swatch.dataset.risk];
+ }
+
+ try {
+  const response = await fetch('./data/playable-places.json');
+  if (!response.ok) throw Error(`The Preserve data returned HTTP ${response.status}.`);
+  const {places} = await response.json();
+  const world = createPlaceWorld(places.find(place => place.id === 'preserve'), 'reed-001', 'ecologist');
+
+  function render(mode) {
+   const depth = mode === 'depth', winter = mode !== 'now';
+   const label = depth ? 'Winter depth' : winter ? 'Winter test' : 'Landscape';
+   const readouts = panels.map(panel => {
+    const {projection} = panel.dataset;
+    const painterly = panel.dataset.painterly === 'true';
+    sourceContext.setTransform(raster, 0, 0, raster, 0, 0);
+    const info = drawAxon(sourceContext, world, mapWidth, mapHeight, {
+     projection, painterly, mode:winter?'winter':'now', lens:depth?depthLens:null, caption:false, scale:raster
+    });
+    const {x,y} = axonPoint(world, focusTile, mapWidth, mapHeight, 0, projection);
+    const context = panel.getContext('2d');
+    context.fillStyle = '#f6f4ee';
+    context.fillRect(0, 0, panel.width, panel.height);
+    context.drawImage(source, Math.round(panel.width / 2 - x * raster), Math.round(panel.height / 2 - y * raster));
+    const description = paintedComparison ? (painterly?'painterly upright plan':'original upright plan') : projectionLabels[projection];
+    panel.setAttribute('aria-label', `${label} at Bayou des Familles · ${description}`);
+    return info;
+   });
+   const [{level, households}, alternate] = readouts;
+   if (alternate.level !== level || alternate.households !== households) throw Error('The views show different water states.');
+   status.textContent = `${levelText(level)} water · ${households} households in the water`;
+   depthKey.hidden = !depth;
+   for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  }
+
+  const requestedMode = params.get('view');
+  render(buttons.some(button => !button.hidden && button.dataset.mode === requestedMode) ? requestedMode : 'now');
+  for (const button of buttons) button.addEventListener('click', () => {
+   const mode = button.dataset.mode;
+   render(mode);
+   if (mode !== 'now') params.set('view', mode);
+   else params.delete('view');
+   const search = params.toString();
+   history.replaceState(null, '', search ? `?${search}` : location.pathname);
+  });
+ } catch (error) {
+  status.textContent = 'The comparison could not load. Reload to try again.';
+  status.classList.add('error');
+  for (const button of buttons) button.disabled = true;
+  console.error(error);
+ }
+</script>
+</body>
+</html>

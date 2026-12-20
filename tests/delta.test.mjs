@@ -10,8 +10,9 @@ function bestDiversion(w){
 }
 
 test('marsh lowers the winter water at the homes outside the levee, but does not keep them dry',()=>{
- // With real heights and a continuous federal levee, the homes still in the water stand 28–62 cm deep.
- // Marsh takes centimetres off that, not the whole of it: it is not a wall.
+ // Marsh takes centimetres off the water at a home, not the whole of it: it is not a wall. Sampled
+ // 25 points a tile, most of the community outside the line faces open water across the bayou, so
+ // losing the marsh deepens the water at only some of the homes.
  const w=world(),outlook=floodOutlook(w,WINTER_LEVEL),wet=outlook.risk.filter(i=>w.tiles[i].type==='developed');
  assert.ok(outlook.loweredHomes.length>0,'marsh lowers the water in some homes');
  assert.ok(outlook.loweredHomes.every(({i})=>wet.includes(i)),'and those homes are still in it');
@@ -19,7 +20,7 @@ test('marsh lowers the winter water at the homes outside the levee, but does not
  const a=structuredClone(w),b=drowned;refreshWater(a,WINTER_LEVEL);refreshWater(b,WINTER_LEVEL);
  const rise=wet.map(i=>b.tiles[i].floodHead-a.tiles[i].floodHead);
  assert.ok(rise.every(r=>r>=-1e-9),'losing the marsh never lowers the water at a home');
- assert.ok(rise.filter(r=>r>=DEEPER_NOTICE).length>=wet.length/2,'it leaves the water noticeably deeper in most of them');
+ assert.ok(rise.some(r=>r>=DEEPER_NOTICE),'it leaves the water noticeably deeper in some of them');
  assert.ok(Math.max(...rise)>=.05*GAME_PER_METRE,`by 5 cm or more somewhere (${depthText(Math.max(...rise))})`);
 });
 
@@ -33,7 +34,7 @@ test('starved marsh at the open-water edge drowns, and only starved marsh drowns
 
 test('a levee blocks sediment from reaching the marsh behind it',()=>{
  const w=world();
- for(const t of w.tiles)Object.assign(t,{type:'forest',kind:'land'});
+ for(const t of w.tiles)Object.assign(t,{type:'forest',kind:'land',elevation:2.2}); // dry forest: no swamp to carry it
  const row=5*WIDTH;Object.assign(w.tiles[row],{type:'water',kind:'diversion'});
  for(let x=1;x<=10;x++)w.tiles[row+x].type='marsh';
  assert.ok(sedimentReach(w).has(row+8));

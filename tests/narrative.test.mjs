@@ -57,7 +57,7 @@ test('the Ecologist is told, from the model, that the marsh they plant reaches n
  const sites=w.tiles.flatMap((t,i)=>tileActions(w,i).some(a=>a.id==='restore')?[i]:[]);
  w.effort=9999;w.funds=9999;for(const i of sites)performTileAction(w,'restore',i);
  const helped=marshHelped(w);
- assert.ok(helped.planted>=3);assert.deepEqual(helped.homes,[]);
+ assert.ok(helped.planted>=2);assert.deepEqual(helped.homes,[]);
  assert.match(ecologistReach(w),/^The \d+ tiles of marsh you planted do not lower the water at any home this year/);
  advanceSeason(w);const c=seasonCard(w);
  assert.equal(c.lines.length,7);assert.ok(c.lines.includes(ecologistReach(w)));

@@ -41,6 +41,17 @@ The three events before the spring review are dealt from the seed: nutria or hya
 
 Once the parish appoints someone else, the map is locked: the tile panel offers only a new run.
 
+## One self-contained file
+
+`npm run build:single` writes `submission/index.html`: the horizon page with its styles, font (as data), scripts and data inline, about 1.4 MB. It makes no network requests and opens straight from disk.
+
+- The 26 modules are joined in import order, each in its own scope (`scripts/build-single.mjs`). The build stops if it meets an import cycle, or an import or export form it does not handle.
+- The two data files sit in inline JSON blocks, and the game's two `fetch` calls are answered from them.
+- The field guide's two outside links become plain citations, and the link to the separate Barataria study page is dropped.
+- Runs and the map archive still use the browser's own storage (localStorage and IndexedDB). Where a browser blocks storage for local files, the game plays but cannot keep a run.
+
+Rebuild after any change to `dist/`.
+
 ## Not there yet
 
 - There is no before-and-after preview of an action. Undo reverses the last one.

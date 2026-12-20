@@ -18,7 +18,7 @@ import {LOOKS} from './seasons.mjs';
 import {READINGS,readings} from './readings.mjs';
 import {drawField} from './field-view.mjs';
 import {drawReading} from './readings-view.mjs';
-import {showCard,opening,openPrologue,openCharter,openSeason,openReview,openRemoval,openArchive,openJournal,openGrants,openGuide,openKey,legend,storyStart} from './horizon-panels.mjs';
+import {uid,showCard,opening,openPrologue,openCharter,openSeason,openReview,openRemoval,openArchive,openJournal,openGrants,openGuide,openKey,legend,storyStart} from './horizon-panels.mjs';
 
 const $=s=>document.querySelector(s),canvas=$('#land'),g=canvas.getContext('2d');
 const RY=16;
@@ -494,7 +494,7 @@ function setWorld(w){
  const first=!scene;if(first)layout();rebuild();text();if(first){layout();lookAt(21,19);paintGround()}draw();
 }
 function start(id,seed='reed-001',from=null){
- const w=from?inheritWorld(from.world,place,seed,id):createPlaceWorld(place,seed,id);w.runId=crypto.randomUUID();setWorld(w);
+ const w=from?inheritWorld(from.world,place,seed,id):createPlaceWorld(place,seed,id);w.runId=uid();setWorld(w);
 }
 // The app the panels see.
 const app={

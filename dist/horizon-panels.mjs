@@ -14,6 +14,13 @@ import {rampCSS} from './readings-view.mjs';
 
 const $=s=>document.querySelector(s);
 const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(props))if(v!=null)k==='class'?n.className=v:k in n?n[k]=v:n.setAttribute(k,v);n.append(...kids.flat().filter(x=>x!=null&&x!==false));return n};
+// A run or archive id. crypto.randomUUID only exists on secure pages (https, localhost), and this
+// page may be opened straight from disk, so fall back to random bytes.
+export function uid(){
+ if(globalThis.crypto?.randomUUID)try{return crypto.randomUUID()}catch{}
+ const b=globalThis.crypto?.getRandomValues?crypto.getRandomValues(new Uint8Array(16)):Uint8Array.from({length:16},()=>Math.random()*256|0);
+ return [...b].map(x=>x.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
+}
 const seasonName=w=>{const a=absSeason(w);return `${SEASONS[a%4]} · Year ${Math.floor(a/4)+1}`};
 const SCORE={biodiversity:'Biodiversity',resiliency:'Resiliency',propertyValue:'Property value'};
 
@@ -112,7 +119,7 @@ export function openReview(w,{again,archive}){
 // ---- The archive ------------------------------------------------------------------------------
 function archiveEntry(w,kind){
  const s=stats(w),indices=landscapeIndices(w,s),role=ROLES[w.role];
- return {id:kind==='Spring review'?`${w.runId}-review`:crypto.randomUUID(),date:Date.now(),kind,name:'Barataria Preserve',role:role.name,seed:w.seed,season:seasonName(w),scores:indices,
+ return {id:kind==='Spring review'?`${w.runId}-review`:uid(),date:Date.now(),kind,name:'Barataria Preserve',role:role.name,seed:w.seed,season:seasonName(w),scores:indices,
   charter:`${Math.max(0,roleProgress(w,s,indices))} / ${role.target}`,funds:w.funds,marsh:s.marsh,forest:s.forest,homes:s.homes,damaged:s.damaged,world:structuredClone(w)};
 }
 export async function openArchive(app,focusId){

@@ -35,7 +35,7 @@ export function createFamilies(w,{arrived=0}={}){
 const ORDINAL=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
 export function ordinal(n){return ORDINAL[n-1]??`${n}th`}
 // "here since 1978", or "newcomers, arrived in the second group's year".
-export function sinceLabel(f){return f.arrived?`newcomers who arrived in run ${f.arrived}`:`here since ${f.since}`}
+export function sinceLabel(f){return f.arrived?`newcomers who arrived in term ${f.arrived}`:`here since ${f.since}`}
 export function plural(name){return /(x|s|z|ch|sh)$/.test(name)?`${name}es`:`${name}s`}
 export function familyLabel(t){
  if(!t?.family)return '';

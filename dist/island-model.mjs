@@ -37,6 +37,8 @@ export function households(t){return t.type!=='developed'||t.dataCenter?0:t.orig
 export function townDistance(w,i){let best=Infinity;const x=i%WIDTH,y=Math.floor(i/WIDTH);w.tiles.forEach((t,j)=>{if(t.type==='developed'&&!t.dataCenter&&j!==i)best=Math.min(best,Math.max(Math.abs(j%WIDTH-x),Math.abs(Math.floor(j/WIDTH)-y)))});return best}
 // Seasons since the first run began: runs that inherit a map keep counting.
 export function absSeason(w,season=w.season){return (w.epoch??0)+season}
+// A term is the four seasons before the spring review. After the review the map is only to look at.
+export function termOver(w){return w.season>=REVIEW_SEASON}
 export function householdsIn(w,indices,{established=false}={}){return indices.reduce((sum,i)=>sum+(!established||w.tiles[i].originalHome?households(w.tiles[i]):0),0)}
 // Extra water height on each tile from fill within two tiles (not counting the filled tile itself).
 export function displacement(w){
@@ -868,6 +870,6 @@ export function inheritWorld(prev,place,eventSeed='field-001',role='ecologist'){
  markCrossings(w);refreshWater(w,0);w.initial=stats(w);setIndexBaseline(w);w.futureBaseline=futureBaseline(w);w.forecast=rollEvent(w);refreshWater(w,0);
  delete w.housingPressure;ensureHousingPressure(w);
  const last=w.chronicle.at(-1);
- w.log=[{season:0,text:`You inherit the preserve from run ${last.generation}, a ${last.role} whose charter ended at ${last.progress} of ${last.target}. Everything they left is still here.`}];
+ w.log=[{season:0,text:`You inherit the preserve from term ${last.generation}, a ${last.role} whose charter ended at ${last.progress} of ${last.target}. Everything they left is still here.`}];
  return w;
 }

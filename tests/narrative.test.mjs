@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createPlaceWorld,advanceSeason,stats,REVIEW_SEASON,marshHelped,tileActions,performTileAction} from '../dist/island-model.mjs';
+import {createPlaceWorld,advanceSeason,stats,REVIEW_SEASON,marshHelped,tileActions,performTileAction,termOver,inheritWorld} from '../dist/island-model.mjs';
 import {prologue,seasonCard,outsideTheLine,storyStart,familyVoice,ecologistReach} from '../dist/narrative.mjs';
 import {plural} from '../dist/families.mjs';
 const preserve=JSON.parse(fs.readFileSync(new URL('../dist/data/playable-places.json',import.meta.url))).places.find(p=>p.id==='preserve');
@@ -27,7 +27,7 @@ test('each season opens with a card in plain sentences that counts down to the h
  for(let s=1;s<REVIEW_SEASON;s++){
   advanceSeason(w);const c=seasonCard(w);seen.push(c.place);aheads.push(c.ahead);
   assert.equal(c.lines.length,6);
-  assert.match(c.title,/^(Summer|Autumn|Winter) · Year 1$/);
+  assert.match(c.title,/^(Summer|Autumn|Winter) · Term 1$/);
   const left=REVIEW_SEASON-s;
   assert.match(c.lines.at(-1),left===1?/^The parish will hear your work at the end of this season\.$/:new RegExp(`^The parish will hear your work in ${left} seasons\.$`));
   assert.match(c.lines[3],/^Your support in the parish stands at \d+ of 30\./);
@@ -55,13 +55,13 @@ test('after the winter water, a family speaks, and it is one the season actually
 test('the Ecologist is told, from the model, that the marsh they plant reaches no one’s water',()=>{
  const w=world('ecologist');storyStart(w);
  assert.match(prologue(w).lines.join(' '),/measure you by it, and the families outside the line by the water at their own doors/);
- assert.equal(ecologistReach(w),'Nothing in your charter changes how high the water rises at the families’ homes this year.');
+ assert.equal(ecologistReach(w),'Nothing in your charter changes how high the water rises at the families’ homes this winter.');
  // Restore every site on the preserve (most lay mud that becomes marsh later): the surge still reaches every home by another path.
  const sites=w.tiles.flatMap((t,i)=>tileActions(w,i).some(a=>a.id==='restore')?[i]:[]);
  w.effort=9999;w.funds=9999;for(const i of sites)performTileAction(w,'restore',i);
  const helped=marshHelped(w);
  assert.ok(helped.planted>=2);assert.deepEqual(helped.homes,[]);
- assert.match(ecologistReach(w),/^The \d+ tiles of marsh you planted do not lower the water at any home this year/);
+ assert.match(ecologistReach(w),/^The \d+ tiles of marsh you planted do not lower the water at any home this winter/);
  advanceSeason(w);const c=seasonCard(w);
  assert.equal(c.lines.length,7);assert.ok(c.lines.includes(ecologistReach(w)));
  assert.equal(seasonCard(Object.assign(world('planner'),{})).lines.some(l=>/you planted|Nothing in your charter/.test(l)),false);
@@ -85,4 +85,14 @@ test('in every dealt year, each season card shows the event it reports, and name
   }
  }
  assert.equal(years.size,6);
+});
+
+test('a term is four seasons: the review ends it, and the next term starts from the same map',()=>{
+ const w=world('ecologist');
+ for(let i=0;i<REVIEW_SEASON;i++){assert.equal(termOver(w),false,`season ${w.season} is still in the term`);advanceSeason(w)}
+ assert.equal(termOver(w),true,'the spring review ends the term');
+ const next=inheritWorld(w,preserve,'reed-005','planner');
+ assert.equal(next.generation,2);assert.equal(termOver(next),false,'the next term opens');
+ storyStart(next);advanceSeason(next);
+ assert.match(seasonCard(next).title,/^Summer · Term 2$/);
 });

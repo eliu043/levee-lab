@@ -1,6 +1,6 @@
 # Wetland Commons — Levee Lab
 
-The main prototype is a four-season scenario in the Barataria Preserve study window. Choose Ecologist, Resiliency Planner, or Developer, then act on the map and follow the live biodiversity, resiliency, and property value indices.
+The game, **Wetland Commons: A term at Barataria Preserve**, is one four-season term in the Barataria Preserve study window. Choose Ecologist, Resiliency Planner, or Developer, then act on the map and follow the live biodiversity, resiliency, and property value indices.
 
 ## Play locally
 
@@ -32,7 +32,7 @@ Existing datasets and both previous models remain available. The game now uses r
 7. Who lives where. Every home holds households by its density class, and fill pushes surge water onto the homes around it. The Developer chooses between scarce, expensive high ground and cheap fill; fill beside town is the only way to reach the charter, and it floods the older low blocks next door. Previews, the tile inspector and the review all name the households affected. See [DESIGN.md](DESIGN.md).
 8. The families. Every established home has a named family who remembers being flooded. Some sell straight away, others wait for repairs through winter. Unsold houses go to outside buyers, who rebuild them for newcomers. The Developer can buy those lots cheaply; the Planner can offer buyouts; repairs keep a family. The Planner's charter counts today's households kept safe, not whoever lives there later.
 9. Runs inherit. A new run can start from any finished year in the map archive, "As run N left it": the land, fill, damage, diversion and families carry over, and newcomers move into the homes the last run built. Funds, effort, indices and charters reset. A chronicle of every run appears in the briefing and the review.
-10. The spring review shows the preserve now and in 30 years side by side, then saves a map snapshot, role charter progress, scores, funds, and tile counts. Continue playing or start a fresh run. The Map archive also supports manual checkpoints and saves the previous map when a replacement run begins. Sort by any of the three indices, view each map, or export its state as JSON.
+10. The spring review shows the preserve now and in 30 years side by side, then saves a map snapshot, role charter progress, scores, funds, and tile counts. That ends the term: the map stays to look at but can no longer be changed. *Hand over the preserve* starts the next term from the map exactly as it was left, in any role; *New term* in the menu can start from the preserve today instead. The Map archive also supports manual checkpoints and saves the previous map when a replacement run begins. Sort by any of the three indices, view each map, or export its state as JSON.
 
 The indices use 100 as the source map’s baseline before events. Biodiversity weights suitable bird, alligator, shrimp, dragonfly, and pollinator habitat. Resiliency uses exposure under a fixed winter test and current flood damage. Property value counts undamaged housing and data center tiles in game points. Scores can move above or below 100.
 
@@ -76,7 +76,7 @@ The interface uses a restrained printed-atlas palette and typography informed by
 
 ## What is modeled
 
-- A 36×30 grid sampled from a fixed real map window, with roughly 309 m cells. Four seasons make a game year. Geographic proportions are approximately preserved; coastlines and narrow features remain coarse representations.
+- A 36×30 grid sampled from a fixed real map window, with roughly 309 m cells. Four seasons make one term, and each season stands for several years of change. Geographic proportions are approximately preserved; coastlines and narrow features remain coarse representations.
 - Fresh and coastal game influence enter through assumed northernmost/southernmost mapped-water cells. These are not measured sources, river inlets, or observed local salinity. Connected water paths determine categorical game salinity; digging never creates a new source.
 - Moisture reaches up to two grid steps from water, blocked by levees. This is a simple adjacency rule, not soil or groundwater physics.
 - The forecast event sets an invented water level in game units. Flooding spreads from water connected to a source onto lower adjacent terrain. Levees block that spread. Disconnected ponds do not automatically flood the island.

@@ -4,7 +4,7 @@
 // Terrain, levees, homes, water and animals' habitat come from the model. Plant and animal placement
 // within a tile is drawn.
 import {WIDTH as W,HEIGHT as H,SEASONS,TYPES,ROLES,WINTER_LEVEL,createPlaceWorld,tileActions,performTileAction,project,habitatAt,
- households,householdsIn,winterFlood,roleProgress,roleProgressNow,levelText,absSeason,proposalOpen,pendingHousing,advanceSeason,dataCenterChoices,dataCenterAuthority,decideDataCenter,REVIEW_SEASON,stats,inheritWorld,roleDefinition,floodOutlook,sedimentReach,starvedEdge} from './island-model.mjs';
+ households,householdsIn,winterFlood,roleProgress,roleProgressNow,levelText,absSeason,proposalOpen,pendingHousing,advanceSeason,dataCenterChoices,dataCenterAuthority,decideDataCenter,REVIEW_SEASON,termOver,stats,inheritWorld,roleDefinition,floodOutlook,sedimentReach,starvedEdge} from './island-model.mjs';
 import {ecologyState,ECOLOGY_SPECIES} from './ecology.mjs';
 import {ensureClock} from './simulation-clock.mjs';
 import {ensureEconomy,grantProgress,grantAvailable,applyGrant} from './economy.mjs';
@@ -356,7 +356,7 @@ const outlook=()=>world.forecast.text.replace(' Your map and all three indices w
 const LOW_FUNDS=3;
 // The role's grant programme, if it has one, and whether this year's application is still open.
 const grantKey=()=>({ecologist:'wetland',planner:'resilience'})[world.role];
-const grantOpen=()=>Boolean(grantKey()&&grantAvailable(world));
+const grantOpen=()=>Boolean(grantKey()&&grantAvailable(world)&&!termOver(world));
 function text(){
  const role=ROLES[world.role];
  // Effort refills each season and funds carry over, so only effort is drawn as a meter.
@@ -368,12 +368,12 @@ function text(){
   const m=scene.m[k],tr=document.createElement('tr');tr.className=k===view?'on':'';
   tr.innerHTML=`<th scope="row"><button aria-pressed="${k===view}">${m.label}</button></th><td>${levelText(m.level)}</td><td>${m.marsh} tiles</td><td class="${m.homes?'bad':''}">${m.homes||'None'}</td><td>${m.charter}</td>`;
   tr.onclick=()=>{view=k;rebuild();text();draw();$('#rows tr.on button').focus({preventScroll:true})};return tr}));
- const a=absSeason(world),q=a%4;$('#sunSeason').textContent=SEASONS[q];$('#sunYear').textContent=`Year ${Math.floor(a/4)+1}`;
- $('#sun').setAttribute('aria-label',`${SEASONS[q]}, year ${Math.floor(a/4)+1}`);
+ const a=absSeason(world),q=a%4;$('#sunSeason').textContent=SEASONS[q];$('#sunYear').textContent=`Term ${world.generation??1}`;
+ $('#sun').setAttribute('aria-label',`${SEASONS[q]}, term ${world.generation??1}`);
  const s=$('#sunDisc').getContext('2d');s.clearRect(0,0,36,36);
  for(let y=0;y<36;y++)for(let x=0;x<36;x++){const dx=x-17.5,dy=y-17.5,r=Math.hypot(dx,dy);if(r>17)continue;
   const part=(Math.atan2(dx,-dy)/(Math.PI*2)+1)%1*4,on=part<q+1,n=rnd((y>>1)*37+(x>>2),20);s.fillStyle=r>15.6?(on?'#e58a2e':LOOKS[season].ui.rule):on?(dy<-5&&n>.4?'#ffe487':n>.75?'#ffb637':C.gold):n>.6?C.white:LOOKS[season].ui.pale;s.fillRect(x,y,1,1)}
- $('#undo').disabled=!before;$('#end').textContent=`End ${SEASONS[q].toLowerCase()}`;$('#end').disabled=Boolean(veil||world.support?.removed);$('#still').setAttribute('aria-pressed',!motion);$('#where').setAttribute('aria-pressed',showWhere);$('#wide').setAttribute('aria-pressed',wide);
+ $('#undo').disabled=!before;$('#end').textContent=`End ${SEASONS[q].toLowerCase()}`;$('#end').disabled=Boolean(veil||locked());$('#still').setAttribute('aria-pressed',!motion);$('#where').setAttribute('aria-pressed',showWhere);$('#wide').setAttribute('aria-pressed',wide);
  $('#roleName').textContent=role.name;
  const e=world.economy,key={ecologist:'wetland',planner:'resilience'}[world.role];
  // One Funds button for every role: it reads as a grant's progress while one runs, and turns gold while an application is open.
@@ -383,13 +383,16 @@ function text(){
  legend(lens,scene,{species,setSpecies:k=>{species=k;rebuild();text();draw()}});drawPlan();
  const node=$('#place');
  // Once the parish has appointed someone else the map stays to look at, but nothing on it is yours to change.
- if(world.support?.removed){node.innerHTML='<p><b>The parish has appointed someone else.</b> <span>The map stays here to look at. Start a new run to take up a role again.</span></p>';
-  const b=document.createElement('button');b.className='act';b.textContent='Start a new run';b.onclick=again;node.append(b);return}
+ if(world.support?.removed){node.innerHTML='<p><b>The parish has appointed someone else.</b> <span>The map stays here to look at. Start a new term to take up a role again.</span></p>';
+  const b=document.createElement('button');b.className='act';b.textContent='Start a new term';b.onclick=again;node.append(b);return}
+ // After the spring review the term is over: the map stays to look at, and the next term can start from it.
+ if(termOver(world)){node.innerHTML='<p><b>Your term is over.</b> <span>The map stays here to look at. Hand over the preserve and the next term starts from it exactly as you left it.</span></p>';
+  const b=document.createElement('button');b.className='act';b.textContent='Hand over the preserve';b.onclick=handOver;node.append(b);return}
  if(selected<0){node.innerHTML='<p><b></b> <span></span></p>';node.querySelector('b').textContent=`${world.forecast.name}.`;node.querySelector('span').textContent=outlook();return}
  const t=world.tiles[selected],name=t.family&&t.type==='developed'?familyLabel(t):t.dataCenter?'Data center':t.type==='marsh'&&t.nutria?'Marsh grazed by nutria':t.hyacinth?'Hyacinth mat':TYPES[t.type],site=scene.site.has(selected),actions=site?dataCenterChoices(world).map(c=>({...c,title:c.commit,cost:0})):tileActions(world,selected);
  node.innerHTML='<p><b></b></p>';node.querySelector('b').textContent=site?'Proposed data center':name;
  for(const x of actions){const b=document.createElement('button');b.className='act';b.textContent=x.title;b.disabled=x.effort>world.effort||x.cost>world.funds;
-  b.onclick=()=>{if(world.support?.removed)return;const was=structuredClone(world),r=site?decideDataCenter(world,x.id):performTileAction(world,x.id,selected);if(r.ok)before=was;else world=was;rebuild();text();draw();say(r.message);save()};
+  b.onclick=()=>{if(locked())return;const was=structuredClone(world),r=site?decideDataCenter(world,x.id):performTileAction(world,x.id,selected);if(r.ok)before=was;else world=was;rebuild();text();draw();say(r.message);save()};
   const s=document.createElement('small');s.innerHTML=`<b>${x.effort}</b> effort`+(x.cost?`, <b>${x.cost}</b> funds`:'');node.append(b,s)}
  if(!actions.length){const s=document.createElement('p');s.textContent=site?dataCenterAuthority(world):`The ${role.name} has nothing to do here this season.`;node.append(s)}
  // Say which of the two is short: effort waits for the season to end, funds can come from a grant.
@@ -406,16 +409,19 @@ function choose(i){selected=i;text();draw()}
 
 // ---- The turn of the season ----------------------------------------------------------------------
 function endSeason(){
- if(veil||!world||world.support?.removed)return;
+ if(veil||!world||locked())return;
  if(view!=='now'){view='now';rebuild();paint()}
  say('');if(motion&&!plan)drop();
  advanceSeason(world);before=null;selected=-1;hover=-1;rebuild();text();save();
  if(motion&&!plan){afterVeil=()=>{text();report()};draw()}else{draw();report()}
 }
 const again=()=>showOpening();
+const handOver=()=>showOpening({world:structuredClone(world)});
+// Nothing on the map is the player's to change once the parish has removed them or the term is over.
+const locked=()=>Boolean(world.support?.removed||termOver(world));
 function report(){
  if(world.support?.removed)return openRemoval(world,{again});
- if(world.season===REVIEW_SEASON)return openReview(world,{again,archive:id=>openArchive(app,id)});
+ if(world.season===REVIEW_SEASON)return openReview(world,{handOver,archive:id=>openArchive(app,id)});
  openSeason(world,{onContinue:()=>{
   // Bring a proposed site into view, since it has to be found before it can be decided.
   const s=[...scene.site];if(s.length){const mid=k=>s.reduce((n,i)=>n+k(i),0)/s.length;lookAt(mid(i=>i%W),mid(i=>Math.floor(i/W)));draw()}}});
@@ -484,7 +490,7 @@ $('#lens').innerHTML=`<option value="land">Landscape</option><option value="ecol
 $('#lens').onchange=e=>{lens=e.target.value;rebuild();text();draw()};
 
 // ---- Saving, starting, the opening ---------------------------------------------------------------
-function save(){try{if(world&&opened)localStorage.setItem(STORAGE,JSON.stringify(world))}catch{say('This browser could not save the run. Export it from the Journal.')}}
+function save(){try{if(world&&opened)localStorage.setItem(STORAGE,JSON.stringify(world))}catch{say('This browser could not save the term. Export it from the Journal.')}}
 function saved(){
  try{const w=JSON.parse(localStorage.getItem(STORAGE));
   return w&&roleDefinition(w.role)&&Array.isArray(w.tiles)&&w.tiles.length===W*H&&w.placeId===place.id&&Number.isInteger(w.season)?w:null}catch{return null}
@@ -506,8 +512,8 @@ const app={
  relayout(){resize()},
  changed(message,ok){if(ok){before=null;rebuild();text();draw();save()}say(message)}
 };
-function showOpening(){if($('#card').open)$('#card').close();save();opening(app);resize()}
-$('#newRun').onclick=()=>{$('#menu').open=false;showCard('Start a new run?',{body:['This run stays saved until you begin the new one. You can also save it to the map archive first.']},[['Choose a role',showOpening],['Keep playing']])};
+function showOpening(handedOver=null){if($('#card').open)$('#card').close();save();opening(app,handedOver);resize()}
+$('#newRun').onclick=()=>{$('#menu').open=false;showCard('Start a new term?',{body:['This term stays saved until you begin the next one. You can also save it to the map archive first.']},[['Choose a role',()=>showOpening()],['Not now']])};
 $('#openJournal').onclick=()=>{$('#menu').open=false;openJournal(app)};
 $('#openArchive').onclick=()=>{$('#menu').open=false;openArchive(app)};
 $('#openGuide').onclick=()=>{$('#menu').open=false;openGuide()};

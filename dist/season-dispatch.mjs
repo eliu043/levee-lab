@@ -18,7 +18,7 @@ export function premise(role){
   ecologist:'Restore 8 marsh tiles that will still be standing 30 years from now.',
   planner:'Keep 8 more of today’s households safe 30 years from now than if nobody acted.',
   developer:'Build 10 new homes that will still be dry 30 years from now.'
- }[role]??'Steward this landscape through the year.';
+ }[role]??'Steward this landscape through your term.';
 }
 
 const WHAT={
@@ -34,7 +34,7 @@ export function briefing(role,schedule=null){
   ?schedule.map((kind,season)=>`${kind==='tide'&&season===1?'a tropical storm surge tests the developed edge':WHAT[kind]} ${kind==='data-center'?WHEN[season].replace('at the end of','by the end of'):WHEN[season]}`)
   :null;
  const told=year?`${year[0][0].toUpperCase()}${year[0].slice(1)}, ${year[1]}, and ${year[2]}.`
-  :'Each year deals the same three trials in a different order: an invasive outbreak, a data center decision and a high-water test.';
+  :'Each term deals the same three trials in a different order: an invasive outbreak, a data center decision and a high-water test.';
  return `You have four seasons at Barataria Preserve. ${told} Spring brings the review, and the review looks 30 years ahead: your charter is judged on that future map.`;
 }
 
@@ -61,7 +61,7 @@ export function reportLines(lastEvent=''){
 
 const STYLES={
  restore:['Marsh Builder','You answered most problems by growing new ground.'],
- clear:['Invasive Hunter','You spent the year pulling out what did not belong.'],
+ clear:['Invasive Hunter','You spent your term pulling out what did not belong.'],
  protect:['Parcel Guardian','You kept the developer’s plans off the forest.'],
  reinforce:['Wall Builder','You met the water with levees.'],
  remove:['River Opener','You took walls down and let the water spread out.'],
@@ -81,7 +81,7 @@ export function stewardshipStyle(actions=[]){
  if(actions.some(a=>a.id==='proposal:decline'))style=['Gatekeeper','When the data center came, you said no.'];
  else if(actions.length<3)style=['Light Touch','You let the landscape do most of the work.'];
  else if(late/actions.length>=.5)style=['Deadline Diver','Most of your work happened just before the season turned.'];
- else style=ranked.length?STYLES[ranked[0][0]]:['Steady Hand','No single tool defined your year.'];
+ else style=ranked.length?STYLES[ranked[0][0]]:['Steady Hand','No single tool defined your term.'];
  return {name:style[0],line:style[1],facts};
 }
 

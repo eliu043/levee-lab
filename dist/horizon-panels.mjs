@@ -1,7 +1,7 @@
 // What sits over the horizon landscape: the opening, the story cards, the spring review, and the
 // menu's panels (journal, map archive, field guide, map key, grants). Every number comes from the model
 // and the story modules; this file only arranges them. horizon.mjs passes in `app`, its live state.
-import {ROLES,SEASONS,REVIEW_SEASON,PROJECTION_YEARS,stats,landscapeIndices,roleProgress,roleProgressNow,project,absSeason,chronicleEntry,winterFlood,householdsIn,preserveSchedule} from './island-model.mjs';
+import {ROLES,SEASONS,REVIEW_SEASON,PROJECTION_YEARS,stats,landscapeIndices,roleProgress,roleProgressNow,project,absSeason,chronicleEntry,winterFlood,householdsIn,preserveSchedule,termOver} from './island-model.mjs';
 import {premise,briefing,almanac as yearStops,reportLines,reviewHeadline,stewardshipStyle,evidence} from './season-dispatch.mjs';
 import {prologue,seasonCard,storyStart} from './narrative.mjs';
 import {supportSentence,groupSentence,GROUPS} from './support.mjs';
@@ -21,7 +21,7 @@ export function uid(){
  const b=globalThis.crypto?.getRandomValues?crypto.getRandomValues(new Uint8Array(16)):Uint8Array.from({length:16},()=>Math.random()*256|0);
  return [...b].map(x=>x.toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
 }
-const seasonName=w=>{const a=absSeason(w);return `${SEASONS[a%4]} · Year ${Math.floor(a/4)+1}`};
+const seasonName=w=>`${SEASONS[w.season%4]} · Term ${w.generation??1}`;
 const SCORE={biodiversity:'Biodiversity',resiliency:'Resiliency',propertyValue:'Property value'};
 
 // ---- Cards: one dialog, filled per use ---------------------------------------------------------
@@ -46,8 +46,9 @@ const HINT={
  planner:'Gold on the land is where you could act today. The winter water reaches the low streets outside the federal levee, and it will reach further in 30 years if nobody acts.',
  developer:'Gold on the land is where you could build today. A home only counts if the winter water still misses it 30 years from now.'
 };
-export function opening(app){
- const box=$('#opening');let role=app.role,from=null,inheritable=null;
+// handedOver: the map a review just handed over. The new term starts from it unless the player picks the preserve today.
+export function opening(app,handedOver=null){
+ const box=$('#opening');let role=app.role,from=handedOver,inheritable=handedOver;
  document.body.classList.add('opening');box.hidden=false;
  const render=()=>{
   const saved=app.saved();
@@ -57,7 +58,7 @@ export function opening(app){
   $('#setupGoal').textContent=premise(role);$('#setupHint').textContent=HINT[role];
   const c=inheritable&&chronicleEntry(inheritable.world);
   $('#startFrom').hidden=!c;
-  if(c)$('#startFrom').replaceChildren(el('p',{class:'eyebrow'},'Start from'),...[[false,'The preserve today','NOAA 2021 land cover, as it was mapped'],[true,`As run ${c.generation} left it`,`Year ${Math.floor(c.toSeason/4)+1} · ${c.role} · charter ${c.progress} of ${c.target} · ${c.marsh} marsh`]].map(([inherit,name,sub])=>{
+  if(c)$('#startFrom').replaceChildren(el('p',{class:'eyebrow'},'Start from'),...[[false,'The preserve today','NOAA 2021 land cover, as it was mapped'],[true,`As term ${c.generation} left it`,`${c.role} · charter ${c.progress} of ${c.target} · ${c.marsh} marsh`]].map(([inherit,name,sub])=>{
    const b=el('button',{'aria-pressed':String(Boolean(from)===inherit)},el('b',{},name),el('small',{},sub));b.onclick=()=>{from=inherit?inheritable:null;app.preview(role,seed(),from);render()};return b}));
   $('#resume').hidden=!saved;
   if(saved)$('#resume').textContent=`Continue as the ${ROLES[saved.role]?.name??'steward'} · ${seasonName(saved)}`;
@@ -70,13 +71,13 @@ export function opening(app){
  $('#resume').onclick=()=>{close();app.resume()};
  app.preview(role,seed(),from);render();$('#begin').focus();
  // A run that reached its spring review can be carried on by the next one.
- readMaps().then(maps=>{inheritable=maps.filter(e=>e.world?.scenario&&e.world.placeId==='preserve'&&e.world.season>=REVIEW_SEASON).sort((a,b)=>b.date-a.date)[0]??null;render()}).catch(()=>{});
+ readMaps().then(maps=>{if(handedOver)return;inheritable=maps.filter(e=>e.world?.scenario&&e.world.placeId==='preserve'&&e.world.season>=REVIEW_SEASON).sort((a,b)=>b.date-a.date)[0]??null;render()}).catch(()=>{});
 }
 
 // ---- The story: prologue, charter, the card that opens each season ------------------------------
 // The whole story on one page, in three short beats that fade in one after another: the place and its
 // levees, who stands outside the line, and the year ahead. One button goes on to the charter.
-const BEATS=[['The place',0,3],['Outside the line',3,5],['Your year',5,Infinity]];
+const BEATS=[['The place',0,3],['Outside the line',3,5],['Your term',5,Infinity]];
 export function openPrologue(w,then){
  const p=prologue(w),note=el('p',{class:'note'},p.note);
  const beats=BEATS.map(([head,from,to],k)=>el('section',{class:'beat',style:`--k:${k}`},el('h3',{},head),el('p',{},p.lines.slice(from,to).join(' '))));
@@ -88,7 +89,7 @@ export function openCharter(w,then){
  const role=ROLES[w.role];
  const schedule=w.scenario?preserveSchedule(w):null;
  const almanac=el('ol',{class:'almanac'},yearStops(schedule??undefined).map(s=>el('li',{class:s.season===w.season?'now':''},el('b',{},s.label),el('span',{},s.event))));
- const before=w.chronicle?.length?`This is run ${w.generation}. You inherit the map as run ${w.generation-1} left it. Your charter counts only what happens from here.`:null;
+ const before=w.chronicle?.length?`This is term ${w.generation}. You inherit the map as term ${w.generation-1} left it. Your charter counts only what happens from here.`:null;
  showCard(premise(w.role),{eyebrow:`Your charter · ${role.name}`,art:seasonCard(w).art,body:[briefing(w.role,schedule),before,almanac]},[['Begin',then]]);
 }
 // After End season: what happened, then the card for the season that opens.
@@ -101,9 +102,9 @@ export function openSeason(w,{onContinue}){
 }
 export function openRemoval(w,{again}){
  void storeMap(archiveEntry(w,'Replaced')).catch(()=>{});
- showCard('The parish has appointed someone else.',{eyebrow:`The parish hall · ${seasonName(w)}`,art:{type:'removed'},body:[supportSentence(w),...GROUPS.map(g=>groupSentence(w,g.id)),(w.familyNews??[])[0]?.text]},[['Start a new run',again],['Look at the map']]);
+ showCard('The parish has appointed someone else.',{eyebrow:`The parish hall · ${seasonName(w)}`,art:{type:'removed'},body:[supportSentence(w),...GROUPS.map(g=>groupSentence(w,g.id)),(w.familyNews??[])[0]?.text]},[['Start a new term',again],['Look at the map']]);
 }
-export function openReview(w,{again,archive}){
+export function openReview(w,{handOver,archive}){
  const role=ROLES[w.role],s=stats(w),indices=landscapeIndices(w,s),progress=Math.max(0,roleProgress(w,s,indices)),future=project(w);
  const v=reviewHeadline({progress,target:role.target,damaged:s.damaged,goal:role.goal}),style=stewardshipStyle(w.playLog??[]);
  const entry=archiveEntry(w,'Spring review');void storeMap(entry).catch(()=>{});
@@ -113,7 +114,7 @@ export function openReview(w,{again,archive}){
   el('tr',{},el('th',{},'Your charter'),el('td',{},`${Math.max(0,roleProgressNow(w,s,indices))}`),el('td',{class:progress>=role.target?'good':'bad'},`${progress} of ${role.target}`))));
  showCard(v.headline,{eyebrow:`Spring review · ${role.name}`,wide:true,body:[v.sub,table,para('Support.',supportSentence(w)),el('ul',{class:'lines'},GROUPS.map(g=>el('li',{},groupSentence(w,g.id)))),
   para(`${style.name}.`,style.line),el('p',{class:'note'},`${evidence('review')} The map is saved to the archive.`)]},
-  [['Keep playing'],['Compare in the map archive',()=>archive(entry.id)],['Start a new run',again]]);
+  [['Hand over the preserve',handOver],['Compare in the map archive',()=>archive(entry.id)],['Look at the map']]);
 }
 
 // ---- The archive ------------------------------------------------------------------------------
@@ -135,7 +136,7 @@ export async function openArchive(app,focusId){
   list.replaceChildren(...maps.map(m=>{const b=el('button',{'aria-pressed':String(m.id===picked)},el('b',{},`${m.role} · ${m.kind}`),el('small',{},`${m.season} · charter ${m.charter}`));b.onclick=()=>{picked=m.id;fill()};return b}));
   const m=maps.find(x=>x.id===picked);if(!m){detail.replaceChildren();return}
   const map=el('canvas',{width:576,height:480,role:'img','aria-label':`The map saved at ${m.season}`});drawField(map.getContext('2d'),m.world,576,480,{showRisk:false});
-  const carry=m.world?.scenario&&m.world.season>=REVIEW_SEASON?el('p',{class:'note'},'A new run can start from this map: choose “As run … left it” when you pick a role.'):null;
+  const carry=m.world?.scenario&&m.world.season>=REVIEW_SEASON?el('p',{class:'note'},'A new term can start from this map: choose “As term … left it” when you pick a role.'):null;
   detail.replaceChildren(map,el('p',{},`Charter ${m.charter} · ${m.funds} funds · ${m.marsh} marsh · ${m.homes} homes undamaged · ${m.damaged} damaged`),el('p',{class:'note'},Object.entries(SCORE).map(([k,label])=>`${label} ${m.scores?.[k]??'–'}`).join(' · ')),carry);
  }
  fill();
@@ -145,21 +146,21 @@ export async function openArchive(app,focusId){
 export function openJournal(app){
  const w=app.world,s=stats(w),indices=landscapeIndices(w,s);
  const scores=el('dl',{class:'scores'},Object.entries(SCORE).flatMap(([k,label])=>[el('dt',{},label),el('dd',{},String(indices[k]))]));
- const log=el('ul',{class:'lines'},[...w.log].slice(0,12).map(e=>el('li',{},el('b',{},`${SEASONS[e.season%4]} · Year ${Math.floor(e.season/4)+1}.`),' ',e.text)));
+ const log=el('ul',{class:'lines'},[...w.log].slice(0,12).map(e=>el('li',{},el('b',{},`${SEASONS[e.season%4]}.`),' ',e.text)));
  const news=(w.familyNews??[]).map(n=>n.text);
  const out=el('button',{},'Export this landscape');
  out.onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(w)],{type:'application/json'})),download:`barataria-${w.seed}-${seasonName(w).replace(/\W+/g,'-').toLowerCase()}.json`});a.click();URL.revokeObjectURL(a.href)};
  showCard('The seasonal journal',{eyebrow:seasonName(w),wide:true,body:[para('Support.',supportSentence(w)),el('p',{class:'note'},'Indices start at 100 on the source map.'),scores,news.length&&el('h3',{},'The families this season'),news.length&&el('ul',{class:'lines'},news.map(t=>el('li',{},t))),el('h3',{},'What has happened'),log,out]});
 }
 export function openGrants(app){
- const w=app.world,e=ensureEconomy(w),g=e.activeGrant,key={ecologist:'wetland',planner:'resilience'}[w.role],can=Boolean(key&&grantAvailable(w));
+ const w=app.world,e=ensureEconomy(w),g=e.activeGrant,key={ecologist:'wetland',planner:'resilience'}[w.role],can=Boolean(key&&grantAvailable(w)&&!termOver(w));
  const left=4-w.season%4;
  const choices=Object.entries(GRANTS).filter(([k])=>k===key).map(([k,grant])=>{
   const b=el('button',{class:'grant',disabled:!can},el('b',{},grant.name),el('span',{},grant.description),el('small',{},'6 funds now · 8 on completion · reviewed after 4 seasons'));
   b.onclick=()=>{const r=applyGrant(w,k);app.changed(r.message,r.ok);openGrants(app)};return b});
  const status=g?`${GRANTS[g.key].name}: ${g.tiles.length} project tiles tracked, ${grantProgress(w)} of 3 qualify. Reviewed in ${Math.max(0,g.deadline-w.season)} seasons. Keep the qualifying tiles intact for the completion payment.`
   :!key?`The ${ROLES[w.role].name} has no grant programme. Funds come from local taxes and the state.`
-  :can?'One application is open this year. Choose a commitment; 6 funds arrive at once.':'This year’s application has been used. The next one opens in spring.';
+  :termOver(w)?'Your term is over. No applications are open.':can?'One application is open this term. Choose a commitment; 6 funds arrive at once.':'This term’s application has been used.';
  const earn={developer:'New homes that stay dry add up to 4 a season, and a data center you build adds 24 when it is committed.'}[w.role]??'';
  showCard('Funds and effort',{eyebrow:'Public funding · game policy',body:[
   para('Two budgets.',`Effort is your team’s time. It refills at the end of every season, and nothing else adds to it. Funds pay for materials and land. They carry over, and only grow when money comes in. You have ${w.funds} fund${w.funds===1?"":"s"} now.`),

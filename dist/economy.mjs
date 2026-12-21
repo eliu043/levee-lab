@@ -5,7 +5,7 @@ export function ensureEconomy(w){w.economy??={lastAppliedPeriod:-1,activeGrant:n
 export function grantAvailable(w){const e=w.economy;return !e?.activeGrant&&(e?.lastAppliedPeriod??-1)<Math.floor(w.season/4)}
 export function applyGrant(w,key){
  if(!GRANTS[key])return {ok:false,message:'Choose a listed grant.'};
- if(!grantAvailable(w))return {ok:false,message:'One active grant at a time; a new application opens each year.'};
+ if(!grantAvailable(w))return {ok:false,message:'One active grant at a time; a new application opens each term.'};
  const e=ensureEconomy(w),period=Math.floor(w.season/4);e.lastAppliedPeriod=period;e.activeGrant={key,started:w.season,deadline:w.season+4,tiles:[]};w.funds+=ECONOMY.grantAdvance;
  const message=`${GRANTS[key].name}: 6 advance funds received. Deliver 3 qualifying tiles within four seasons for 8 more.`;
  w.log.unshift({season:w.season,text:message});w.log=w.log.slice(0,12);return {ok:true,message};

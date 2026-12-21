@@ -65,7 +65,7 @@ test('restoration counts for the run that did it; the chronicle remembers each r
  assert.deepEqual(third.chronicle.map(c=>c.generation),[1,2]);
  assert.equal(third.chronicle[0].toSeason,REVIEW_SEASON);assert.equal(third.chronicle[1].fromSeason,REVIEW_SEASON);
  assert.equal(Math.floor(absSeason(third)/4)+1,3);
- assert.ok(third.log[0].text.includes('run 2'));
+ assert.ok(third.log[0].text.includes('term 2'));
 });
 
 test('a run on a different map cannot be inherited',()=>{

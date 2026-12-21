@@ -76,10 +76,14 @@ html=html.replace(/<link rel="stylesheet" href="horizon\.css">/,()=>`<style>\n${
 html=html.replace(/<a href="https?:[^"]*"[^>]*>([^<]*)<\/a>/g,'<cite>$1</cite>');
 // The Barataria study is a separate page, not part of this file.
 html=html.replace(/<a href="barataria\.html">[^<]*<\/a>/,'');
-const data=DATA.map(name=>`<script type="application/json" data-file="${name}">${safe(JSON.stringify(JSON.parse(read(name))))}</script>`).join('\n');
+// The data files carry their source URLs for provenance. The game never reads them, and the
+// submission must hold no web addresses, so they stay in dist/data/ and are left out here.
+const noUrls=(k,v)=>typeof v==='string'&&/^https?:\/\//.test(v)?undefined:v;
+const data=DATA.map(name=>`<script type="application/json" data-file="${name}">${safe(JSON.stringify(JSON.parse(read(name),noUrls)))}</script>`).join('\n');
 html=html.replace(/<script type="module" src="horizon\.mjs"><\/script>/,()=>`${data}\n<script type="module">\n${safe(js)}\n</script>`);
 
 // Nothing in the page may point anywhere else.
+if(/https?:\/\//.test(html))throw Error('A web address is still in the page: '+html.match(/https?:\/\/\S{0,60}/)[0]);
 const outside=[...html.matchAll(/\b(?:src|href)\s*=\s*"([^"]*)"/g)].map(m=>m[1]).filter(u=>!u.startsWith('#')&&!u.startsWith('data:'));
 if(outside.length)throw Error(`The page still points at: ${outside.join(', ')}`);
 
